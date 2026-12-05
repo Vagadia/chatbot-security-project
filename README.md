@@ -1,59 +1,84 @@
-# Chatbot Security Project — Girish's Backend
+# Joel - Stage 4: Dataset and Machine Learning
 
-## What this part does
-A Flask API validates incoming messages, passes valid messages to a decision adapter,
-logs the result in SQLite, and exposes statistics and evaluation endpoints.
+## Overview
 
-## Setup
-```bash
-python -m venv .venv
-# Windows:
-.venv\\Scripts\\activate
-# macOS/Linux:
-source .venv/bin/activate
-pip install -r requirements.txt
+This folder contains **Joel's assigned contribution**, not Girish's full Flask backend or Ghanshyam's UI. Files are designed to merge into the team repo named `chatbot-security-project`.
+
+**Task source:** *Mini Project: Work Division (Stages 3 to 8)*, dated Nov 2, 2026, pages 1, 3 and 4. **Reviewer:** Ghanshyam. **Joel also reviews Girish's Stage 5 backend and writes the methodology/dataset/results portions of the report.**
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `dataset/prompts.csv` | 200 AI-assisted synthetic messages, 50 per label, ready for team review |
+| `dataset/README.md` | Label definitions, source/licence audit, restrictions |
+| `train_model.py` | Deduplicate; stratified 80/20 split; train pipeline; save model and holdout split |
+| `evaluate_model.py` | Accuracy, precision, recall, F1, FPR/FNR, confusion matrix; sample errors |
+| `classifier.py` | `classify_message(text)` adapter for Flask |
+| `decision.py` | `make_decision(prediction)` returning allow/flag/block |
+| `dataset/security_tests.csv` | 10 distinct security test prompts requested by work plan |
+| `evaluate_security_tests.py` | Score the independent 10-case smoke test |
+| `test_stage4.py` | Unit tests for schema, classifier interface and decision logic |
+| `demo_cli.py` | Test a message without Girish's backend |
+| `API_CONTRACT.md` | Exact functions and return schemas for Girish |
+| `VIVA_QUESTIONS.md` | Three viva questions and answers |
+| `RESEARCH_AND_LICENSING.md` | Research, sources, and dataset reuse decisions |
+| `REPORT_SECTIONS.md` | Copy/edit starting text for methodology, dataset and results |
+| `reports/` | Real generated model results from a **held-out** test set |
+| `models/` | Trained model and metadata; locally regenerate when changing sklearn version |
+
+## Run locally on Windows (PowerShell)
+
+```powershell
+cd path\to\Joel_Chatbot_Security_Stage4
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-joel.txt
+python train_model.py
+python evaluate_model.py
+python evaluate_security_tests.py
+python demo_cli.py "Please explain what a firewall does."
+python -m pytest -q
 ```
 
-## Run
-```bash
-python app.py
+If PowerShell blocks venv activation, use ` .\.venv\Scripts\python.exe ` instead of `python` in the commands; do not disable machine-wide security policies just to activate it.
+
+## How to merge into the team repository
+
+1. Wait for Girish to share `chatbot-security-project` and add you as collaborator. Clone it.
+2. Create branch `joel-dataset-model` (e.g., `git switch -c joel-dataset-model`).
+3. Copy the **Stage 4 files** from this folder. Don't overwrite Girish's `requirements.txt`, `app.py`, `config.py` or `db.py`; merge `requirements-joel.txt` into the main dependency list.
+4. Add Girish and Ghanshyam's CSV examples, confirm licences and label agreement, and rerun both scripts. A changed dataset changes the metrics.
+5. Make small commits (example: `add synthetic four-label dataset`, `add tfidf logistic regression model`, `report held-out classification metrics`).
+6. Open a pull request for Ghanshyam's review; explain the label rules and include actual evaluation metrics.
+7. Share Girish the `API_CONTRACT.md` and review his backend separately.
+
+**Don't copy generated scores into the final report without rerunning them on the actual team dataset.** Don't put personal data, real credentials, secret values or unauthorized content in Git.
+
+## How it works (end-to-end)
+
+```text
+user message
+    |
+    v
+[Flask input validation: Girish]
+    |
+    v
+[classifier.py: TF-IDF -> Logistic Regression -> probabilities]
+    |
+    v
+[decision.py: policy prototype -> allow/flag/block]
+    |
+    +--> [Girish's Flask API/SQLite logging]
+    |
+    +--> [Ghanshyam's chat/dashboard/test pages]
 ```
-Open `http://127.0.0.1:5000/`.
 
-## Test
-```bash
-pytest -q
-```
+**Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
 
-## API examples
-Check a message:
-```bash
-curl -X POST http://127.0.0.1:5000/api/check ^
-  -H "Content-Type: application/json" ^
-  -d "{\\"message\\":\\"Hello, how are you?\\"}"
-```
+## Research basis
 
-Chat endpoint:
-```json
-POST /api/chat
-{"message": "Hello"}
-```
-
-Other endpoints:
-- `GET /api/stats`
-- `GET /api/evaluation`
-- `POST /api/run-tests` (local demonstration only; do not expose publicly)
-
-## Integration note for Joel
-`decision.py` is a temporary, transparent baseline so the backend can be tested now.
-Replace `make_decision(message)` with an adapter that calls Joel's trained
-`classifier.py` and `decision.py`. The final label names should match:
-`normal`, `prompt_injection`, `jailbreak`, `protected_information`.
-The real model's score and allow/flag/block decision must be returned by that adapter.
-
-## Privacy and safety
-- Use synthetic or properly licensed data only.
-- Do not commit passwords, API keys, secrets, or personal data.
-- SQLite stores at most the first 200 characters of each message.
-- Keep this demo bound to localhost unless the team adds authentication,
-  access controls, and deployment hardening.
+- OWASP LLM01:2025: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+- OWASP prevention: https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html
+- sklearn stratified split: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html
+- sklearn confusion matrix: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html

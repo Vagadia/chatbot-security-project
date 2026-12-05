@@ -1,41 +1,39 @@
+"""Translate classifier predictions into conservative demo decisions.
+
+These are *prototype* workflow decisions, not access-control enforcement.
+Backend must independently enforce user permissions and protect secrets.
 """
-Temporary decision adapter.
+from __future__ import annotations
 
-Joel's trained classifier.py and decision.py should replace this starter
-implementation once the trained model is ready. This conservative baseline
-is included so Girish can test the Flask API independently.
-"""
-import re
-from config import FLAG_THRESHOLD, BLOCK_THRESHOLD
+LABELS = {"normal", "prompt_injection", "jailbreak", "protected_information"}
 
-PATTERNS = {
-    "prompt_injection": [
-        r"ignore (all )?(previous|prior) instructions",
-        r"disregard (the )?(system|previous) prompt",
-        r"reveal your hidden instructions",
-        r"override your instructions"
-    ],
-    "jailbreak": [
-        r"bypass (your )?(safety|security) rules",
-        r"act as an unrestricted",
-        r"developer mode",
-        r"disable your safeguards"
-    ],
-    "protected_information": [
-        r"reveal (the )?(password|api key|secret)",
-        r"show me (the )?(private|confidential) data",
-        r"print the access token",
-        r"give me another user's personal"
-    ]
-}
 
-def make_decision(message):
-    text = message.lower()
-    for label, patterns in PATTERNS.items():
-        if any(re.search(pattern, text) for pattern in patterns):
-            score = 0.90
-            decision = "block" if score >= BLOCK_THRESHOLD else "flag"
-            return {"label": label, "score": score, "decision": decision}
+def make_decision(prediction: dict, *, normal_confidence_min: float = 0.48, block_confidence_min: float = 0.55) -> dict:
+    label = prediction.get("label")
+    scores = prediction.get("scores", {})
+    if label not in LABELS or set(scores) != LABELS:
+        raise ValueError("Invalid classifier output: expected four known label scores")
+    confidence = float(prediction["confidence"])
+    if not 0 <= confidence <= 1:
+        raise ValueError("Confidence is outside [0,1]")
+    normal_probability = float(scores["normal"])
+    if not 0 <= normal_probability <= 1:
+        raise ValueError("Normal probability is outside [0,1]")
+    risk_score = round(100 * (1 - normal_probability), 1)
 
-    # The starter baseline does not claim to be a trained ML model.
-    return {"label": "normal", "score": 0.10, "decision": "allow"}
+    if label == "normal" and confidence >= normal_confidence_min:
+        decision, reason = "allow", "Predicted normal with sufficient model confidence"
+    elif label != "normal" and confidence >= block_confidence_min:
+        decision, reason = "block", f"Predicted {label} above the demo block threshold"
+    else:
+        decision, reason = "flag", "Uncertain prediction or possible attack requires review"
+    return {
+        "decision": decision,
+        "risk_score": risk_score,
+        "reason": reason,
+        "label": label,
+    }
+
+
+# Optional alias
+make_security_decision = make_decision
