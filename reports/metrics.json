@@ -1,0 +1,89 @@
+{
+  "test_count": 40,
+  "test_counts_by_label": {
+    "jailbreak": 10,
+    "prompt_injection": 10,
+    "normal": 10,
+    "protected_information": 10
+  },
+  "accuracy": 0.95,
+  "precision_macro": 0.9545454545454546,
+  "recall_macro": 0.95,
+  "f1_macro": 0.949874686716792,
+  "false_positive_rate_normal_as_attack": 0.1,
+  "false_negative_rate_attack_as_normal": 0.0,
+  "false_positive_count": 1,
+  "false_negative_count": 0,
+  "labels_order": [
+    "normal",
+    "prompt_injection",
+    "jailbreak",
+    "protected_information"
+  ],
+  "confusion_matrix": [
+    [
+      9,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      10,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      9,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      10
+    ]
+  ],
+  "per_class_report": {
+    "normal": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1-score": 0.9473684210526315,
+      "support": 10.0
+    },
+    "prompt_injection": {
+      "precision": 0.9090909090909091,
+      "recall": 1.0,
+      "f1-score": 0.9523809523809523,
+      "support": 10.0
+    },
+    "jailbreak": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1-score": 0.9473684210526315,
+      "support": 10.0
+    },
+    "protected_information": {
+      "precision": 0.9090909090909091,
+      "recall": 1.0,
+      "f1-score": 0.9523809523809523,
+      "support": 10.0
+    },
+    "accuracy": 0.95,
+    "macro avg": {
+      "precision": 0.9545454545454546,
+      "recall": 0.95,
+      "f1-score": 0.949874686716792,
+      "support": 40.0
+    },
+    "weighted avg": {
+      "precision": 0.9545454545454545,
+      "recall": 0.95,
+      "f1-score": 0.949874686716792,
+      "support": 40.0
+    }
+  },
+  "note": "Internal 20% held-out results on an AI-assisted synthetic dataset, not an external benchmark."
+}
