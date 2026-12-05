@@ -317,3 +317,87 @@ p { margin: 0 0 12px; }
   .menu::before { display: none; }
   .nav-panel { background: #0b0b18; }
 }
+
+/* =====================================================================
+   Upgrade layer: progress bar, live demo form, FAQ, chat details,
+   dashboard donut, tests toolbar. Only adds new rules.
+   ===================================================================== */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 100; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #6f78ff, #c79df0); pointer-events: none; }
+
+/* spotlight that follows the mouse */
+.feature:hover, .person:hover { background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(112,120,246,0.16), transparent 65%), linear-gradient(180deg, var(--panel-2), var(--panel)); }
+.flow li:hover { background-image: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(112,120,246,0.16), transparent 65%), linear-gradient(180deg, var(--panel-2), var(--panel)); }
+
+/* live check form inside the demo window */
+.demo-form { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); background: rgba(255,255,255,0.015); }
+.demo-form input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: #0b0b12; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.demo-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(112,120,246,0.25); }
+.demo-body { max-height: 420px; overflow-y: auto; }
+
+/* FAQ */
+.faq { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.faq details { border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, var(--panel-2), var(--panel)); padding: 0 20px; transition: border-color .2s; }
+.faq details[open] { border-color: rgba(112,120,246,0.5); }
+.faq summary { cursor: pointer; list-style: none; padding: 18px 0; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-size: 1.5rem; line-height: 1; color: #8a93ff; transition: transform .25s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { color: var(--muted); padding-bottom: 18px; margin: 0; animation: pop .3s ease; }
+
+/* small shared controls */
+.link-btn { background: none; border: 0; color: #9aa1ff; font: inherit; font-size: 0.8rem; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: #c9ccff; }
+.head-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem; color: var(--muted); }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { width: 38px; height: 22px; border-radius: 999px; background: #2a2a40; position: relative; transition: background .2s; flex-shrink: 0; }
+.switch .track::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch input:checked + .track { background: var(--accent); }
+.switch input:checked + .track::after { transform: translateX(16px); }
+.switch input:focus-visible + .track { outline: 3px solid rgba(143,150,255,0.7); outline-offset: 2px; }
+
+/* chat extras */
+.chat-stats { display: inline-flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.chat-stats .badge { font-size: 0.72rem; }
+.chat-stats b { font-weight: 900; }
+.chat-top .link-btn { margin-left: 6px; }
+.security .time { color: #6d6d80; }
+.details { margin-top: 8px; max-width: 420px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,0.03); padding: 10px 14px; font-size: 0.82rem; color: #c3c3d0; animation: pop .25s ease; }
+.msg.user .details { align-self: flex-end; text-align: left; }
+.details-row { display: grid; grid-template-columns: 78px 1fr; gap: 10px; padding: 4px 0; }
+.details-key { color: var(--muted); }
+
+/* dashboard donut */
+.dash-split { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; align-items: start; }
+.donut-card { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; }
+.donut { width: 170px; height: 170px; flex-shrink: 0; }
+.donut-arc { transition: stroke-dasharray .8s ease; }
+.donut-num { fill: var(--ink); font-size: 22px; font-weight: 900; }
+.donut-sub { fill: var(--muted); font-size: 8px; }
+.donut-legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 0.95rem; color: #c9c9d6; }
+.donut-legend b { margin-left: 6px; color: var(--ink); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+.dot.allow { background: var(--allow); } .dot.flag { background: var(--flag); } .dot.block { background: var(--block); }
+
+/* tests toolbar and per-category table */
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 12px; }
+.toolbar .small { margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg-btn { background: transparent; color: #c9c9d6; border: 0; padding: 8px 14px; font: inherit; font-size: 0.88rem; cursor: pointer; border-right: 1px solid var(--line); }
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: rgba(255,255,255,0.05); }
+.seg-btn.active { background: var(--accent-soft); color: #b9beff; font-weight: 700; }
+.search { font: inherit; color: var(--ink); background: #0e0e15; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 200px; flex: 0 1 260px; color-scheme: dark; }
+.search:focus { outline: none; border-color: var(--accent); }
+.bar-cell { min-width: 120px; }
+.bar-cell .bar-track { height: 10px; }
+
+@media (max-width: 800px) {
+  .dash-split { grid-template-columns: 1fr; }
+  .toolbar .small { margin-left: 0; }
+  .search { flex: 1 1 100%; }
+  .chat-stats { margin-left: 0; }
+}
+
+#recent-table { min-width: 600px; } #recent-table .msg-cell { min-width: 220px; }
+#class-table { min-width: 560px; }

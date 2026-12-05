@@ -72,6 +72,27 @@
     obs.observe(node);
   });
 
+
+  // 2d) Thin progress bar at the top showing how far down the page you are.
+  const bar = document.getElementById("progress");
+  if (bar) {
+    const upd = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+    };
+    window.addEventListener("scroll", upd, { passive: true });
+    upd();
+  }
+
+  // 2e) Soft light that follows the mouse over cards.
+  document.querySelectorAll(".feature, .person, .flow li").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", e.clientX - r.left + "px");
+      card.style.setProperty("--my", e.clientY - r.top + "px");
+    });
+  });
+
   // 3) Home page: a scripted example of the security check (illustration only).
   const body = document.getElementById("demo-body");
   if (body) {
@@ -83,6 +104,7 @@
     const NAMES = { allow: "Allowed", flag: "Flagged", block: "Blocked" };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     let alive = true;
+    let userMode = false;   // true once the visitor types their own message
 
     function buildResult(scene) {
       const wrap = el("div", "msg user");
@@ -113,9 +135,10 @@
 
     async function loop() {
       if (reduceMotion) { SCENES.forEach(showScene); return; }   // static picture, no animation
-      while (alive) {
+      while (alive && !userMode) {
         body.textContent = "";
         for (const scene of SCENES) {
+          if (userMode) return;
           const { wrap, bubble } = buildResult(scene);
           body.appendChild(wrap);
           for (let i = 1; i <= scene.text.length; i++) {      // typing effect
@@ -123,8 +146,10 @@
             await sleep(scene.text.length > 40 ? 16 : 26);
           }
           await sleep(350);
+          if (userMode) return;
           wrap.appendChild(securityRow(scene));
           await sleep(650);
+          if (userMode) return;
           const bot = el("div", "msg bot pop");
           bot.appendChild(el("div", "bubble " + (scene.decision === "block" ? "warning" : ""), scene.note));
           body.appendChild(bot);
@@ -134,7 +159,45 @@
       }
     }
     // Pause when the tab is hidden so it does not run in the background.
-    document.addEventListener("visibilitychange", () => { alive = !document.hidden; if (alive) loop(); });
+    document.addEventListener("visibilitychange", () => { alive = !document.hidden; if (alive && !userMode) loop(); });
+
+    // The visitor can type their own message; it is checked by the real backend (/api/check).
+    const demoForm = document.getElementById("demo-form");
+    const demoInput = document.getElementById("demo-input");
+    if (demoForm) {
+      demoForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = demoInput.value.trim();
+        if (!text) return;
+        if (!userMode) {                      // first time: stop the scripted example and start fresh
+          userMode = true;
+          body.textContent = "";
+          document.querySelector(".demo-title").textContent = "Security check \u00b7 live";
+          document.getElementById("demo-foot").textContent = "Live result from the running backend.";
+        }
+        demoInput.value = "";
+        const wrap = el("div", "msg user pop");
+        wrap.appendChild(el("div", "bubble", text));
+        body.appendChild(wrap);
+        const res = await api("/api/check", { method: "POST", body: JSON.stringify({ message: text }) });
+        const bot = el("div", "msg bot pop");
+        if (!res.ok || !res.data) {
+          let msg = "Something went wrong. Please try again.";
+          if (res.status === 0) msg = "Cannot reach the backend. Is it running?";
+          else if (res.data && typeof res.data.error === "string") msg = res.data.error;
+          bot.appendChild(el("div", "bubble error", msg));
+        } else {
+          const r = normalizeCheck(res.data);
+          wrap.appendChild(securityRow({ decision: r.decision, label: labelName(r.label), risk: Math.max(0, Math.min(1, r.risk)) }));
+          const note = r.decision === "block" ? "Blocked before reaching the chatbot."
+            : r.decision === "flag" ? "Flagged: answered with caution." : "Passed to the chatbot.";
+          bot.appendChild(el("div", "bubble " + (r.decision === "block" ? "warning" : ""), note));
+        }
+        body.appendChild(bot);
+        body.scrollTop = body.scrollHeight;
+        demoInput.focus();
+      });
+    }
     loop();
   }
 

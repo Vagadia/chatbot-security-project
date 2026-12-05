@@ -21,7 +21,12 @@
       <span class="demo-live"><span class="pulse-dot"></span>Guard active</span>
     </div>
     <div class="demo-body" id="demo-body"></div>
-    <div class="demo-foot">Example only. Real labels and scores come from the trained model.</div>
+    <form class="demo-form" id="demo-form" autocomplete="off">
+      <label class="sr-only" for="demo-input">Type a message to check</label>
+      <input id="demo-input" type="text" maxlength="300" placeholder="Type your own message and press Check...">
+      <button class="btn btn-primary btn-sm" type="submit">Check</button>
+    </form>
+    <div class="demo-foot" id="demo-foot">Example only. Type a message above to run a live check on the backend.</div>
   </div>
 </section>
 
@@ -162,6 +167,17 @@
     <article class="card person reveal" style="--d:0ms"><span class="avatar">G</span><h3>Girish</h3><p class="role">Backend and API</p><p>Flask routes, validation and the SQLite log.</p></article>
     <article class="card person reveal" style="--d:80ms"><span class="avatar">J</span><h3>Joel</h3><p class="role">Dataset and model</p><p>Training data, the classifier and its evaluation.</p></article>
     <article class="card person reveal" style="--d:160ms"><span class="avatar">GC</span><h3>Ghanshyam</h3><p class="role">Frontend and integration</p><p>The web pages, connecting everything, and testing.</p></article>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <h2 class="section-title reveal">Common <span class="grad">questions</span></h2>
+  <div class="faq reveal">
+    <details><summary>Does it catch every attack?</summary><p>No. No filter does. This prototype reduces risk and shows how detection can be measured honestly with precision, recall and false positives. Attackers keep inventing new wording, so any detector will miss some messages and wrongly flag others.</p></details>
+    <details><summary>How is the decision made?</summary><p>The model gives each message a label and a risk score. The backend then compares the score with its cut-off values: low scores are allowed, middle scores are flagged and high scores are blocked. The cut-offs live in the backend configuration and should be tuned on validation data, not on the final test set.</p></details>
+    <details><summary>What does it store about my messages?</summary><p>Only a shortened copy (the first 200 characters), the label, the risk score, the decision and the time. It is saved in a local SQLite file on the computer running the app.</p></details>
+    <details><summary>What data was the model trained on?</summary><p>Synthetic example messages written by the team, and possibly public research datasets once their licences are checked. No real passwords or personal data are used anywhere in the project.</p></details>
+    <details><summary>Could this be used as a real firewall?</summary><p>It is a learning prototype. A real deployment would need much more testing, monitoring, rate limiting and several layers of defence, not just one classifier.</p></details>
   </div>
 </section>
 

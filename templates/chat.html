@@ -8,7 +8,15 @@
     <p class="muted">Every message is checked by the security model before the chatbot sees it.</p>
   </div>
 
-  <div class="chat-top"><span class="pulse-dot"></span><strong>Security chat</strong><span class="muted">Guard active</span></div>
+  <div class="chat-top">
+    <span class="pulse-dot"></span><strong>Security chat</strong>
+    <span class="chat-stats" aria-label="Messages checked in this chat">
+      <span class="badge allow">Allowed <b id="cs-allow">0</b></span>
+      <span class="badge flag">Flagged <b id="cs-flag">0</b></span>
+      <span class="badge block">Blocked <b id="cs-block">0</b></span>
+    </span>
+    <button id="clear-btn" class="link-btn" type="button">Clear chat</button>
+  </div>
 
   <!-- All messages are added here by static/js/chat.js -->
   <div id="messages" class="messages" aria-live="polite">

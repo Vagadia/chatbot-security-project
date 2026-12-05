@@ -4,7 +4,7 @@ import os
 from flask import Flask, jsonify, render_template, request
 from config import MAX_MESSAGE_LENGTH
 from rules import validate_message
-from db import init_db, log_decision, get_stats
+from db import init_db, log_decision, get_stats, get_recent
 from decision import make_decision
 
 app = Flask(__name__)
@@ -82,6 +82,10 @@ def check():
 @app.get("/api/stats")
 def stats():
     return jsonify(get_stats()), 200
+
+@app.get("/api/recent")
+def recent():
+    return jsonify({"items": get_recent(10)}), 200
 
 @app.get("/api/evaluation")
 def evaluation():

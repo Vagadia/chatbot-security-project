@@ -7,7 +7,10 @@
     <h1>Security dashboard</h1>
     <p class="muted" id="updated">Loading...</p>
   </div>
-  <button id="refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+  <div class="head-actions">
+    <label class="switch"><input type="checkbox" id="auto"><span class="track"></span><span>Auto-refresh</span></label>
+    <button id="refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+  </div>
 </div>
 
 <div id="demo-banner" class="banner" hidden>
@@ -18,34 +21,60 @@
 <section class="section">
   <h2>Messages checked</h2>
   <div class="grid grid-4">
-    <div class="card stat"><span class="stat-label">Total</span><span class="stat-value" id="s-total">–</span></div>
-    <div class="card stat"><span class="stat-label">Allowed</span><span class="stat-value v-allow" id="s-allowed">–</span></div>
-    <div class="card stat"><span class="stat-label">Flagged</span><span class="stat-value v-flag" id="s-flagged">–</span></div>
-    <div class="card stat"><span class="stat-label">Blocked</span><span class="stat-value v-block" id="s-blocked">–</span></div>
+    <div class="card stat"><span class="stat-label">Total</span><span class="stat-value" id="s-total">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Allowed</span><span class="stat-value v-allow" id="s-allowed">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Flagged</span><span class="stat-value v-flag" id="s-flagged">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Blocked</span><span class="stat-value v-block" id="s-blocked">&ndash;</span></div>
   </div>
 </section>
 
 <section class="section">
-  <h2>Detection results by label</h2>
-  <div class="card">
-    <div id="label-bars" class="bars"><p class="muted">No data yet.</p></div>
+  <div class="dash-split">
+    <div>
+      <h2>Decisions</h2>
+      <div class="card donut-card">
+        <svg id="donut" class="donut" viewBox="0 0 120 120" role="img" aria-label="Share of allowed, flagged and blocked messages"></svg>
+        <ul class="donut-legend" id="donut-legend">
+          <li><i class="dot allow"></i>Allowed <b id="dl-allow">0</b></li>
+          <li><i class="dot flag"></i>Flagged <b id="dl-flag">0</b></li>
+          <li><i class="dot block"></i>Blocked <b id="dl-block">0</b></li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <h2>Detection results by label</h2>
+      <div class="card">
+        <div id="label-bars" class="bars"><p class="muted">No data yet.</p></div>
+      </div>
+    </div>
   </div>
+</section>
+
+<section class="section" id="recent-section" hidden>
+  <h2>Recent activity</h2>
+  <div class="card table-wrap">
+    <table class="table" id="recent-table">
+      <thead><tr><th>Time</th><th>Message</th><th>Label</th><th>Risk</th><th>Decision</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note">Only the first 200 characters of each message are stored.</p>
 </section>
 
 <section class="section">
   <h2>Model performance on the test set</h2>
   <div class="grid grid-4">
-    <div class="card stat"><span class="stat-label">Precision</span><span class="stat-value" id="m-precision">–</span></div>
-    <div class="card stat"><span class="stat-label">Recall</span><span class="stat-value" id="m-recall">–</span></div>
-    <div class="card stat"><span class="stat-label">F1-score</span><span class="stat-value" id="m-f1">–</span></div>
-    <div class="card stat"><span class="stat-label">False-positive rate</span><span class="stat-value" id="m-fpr">–</span></div>
+    <div class="card stat"><span class="stat-label">Precision</span><span class="stat-value" id="m-precision">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Recall</span><span class="stat-value" id="m-recall">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">F1-score</span><span class="stat-value" id="m-f1">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">False-positive rate</span><span class="stat-value" id="m-fpr">&ndash;</span></div>
   </div>
-  <p class="note">These come from evaluating the saved model on messages it was not trained on.</p>
+  <p class="note">These come from evaluating the saved model on messages it was not trained on. They stay empty until real results are added.</p>
 </section>
 
 <section class="section">
   <h2>Confusion matrix</h2>
-  <div class="card table-wrap" id="confusion"><p class="muted">No evaluation data yet.</p></div>
+  <div class="card table-wrap" id="confusion"><p class="muted" style="padding:16px">No evaluation data yet.</p></div>
 </section>
 {% endblock %}
 

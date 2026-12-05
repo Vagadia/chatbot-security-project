@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="page-{{ request.path.strip('/') or 'home' }}">
+  <div class="progress" id="progress" aria-hidden="true"></div>
   <div class="ambient" aria-hidden="true"><span class="glow glow-1"></span><span class="glow glow-2"></span><span class="lines"></span></div>
 
   <header class="site-header">

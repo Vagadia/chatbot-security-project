@@ -17,11 +17,24 @@
 
 <section class="section" id="summary-section" hidden>
   <h2>Summary</h2>
-  <div class="grid grid-3">
-    <div class="card stat"><span class="stat-label">Tests run</span><span class="stat-value" id="t-total">–</span></div>
-    <div class="card stat"><span class="stat-label">Correct</span><span class="stat-value v-allow" id="t-correct">–</span></div>
-    <div class="card stat"><span class="stat-label">Wrong</span><span class="stat-value v-block" id="t-wrong">–</span></div>
+  <div class="grid grid-4">
+    <div class="card stat"><span class="stat-label">Tests run</span><span class="stat-value" id="t-total">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Correct</span><span class="stat-value v-allow" id="t-correct">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Wrong</span><span class="stat-value v-block" id="t-wrong">&ndash;</span></div>
+    <div class="card stat"><span class="stat-label">Attacks caught</span><span class="stat-value" id="t-caught">&ndash;</span></div>
   </div>
+  <p class="note" id="t-note"></p>
+</section>
+
+<section class="section" id="class-section" hidden>
+  <h2>Results per category</h2>
+  <div class="card table-wrap">
+    <table class="table" id="class-table">
+      <thead><tr><th>Category</th><th class="num">Tests</th><th class="num">Correct</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th>Recall</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note">Calculated from this test run only. "Attacks caught" counts a message as caught when it is not predicted as Normal.</p>
 </section>
 
 <section class="section" id="matrix-section" hidden>
@@ -32,6 +45,17 @@
 
 <section class="section" id="results-section" hidden>
   <h2>Expected vs predicted</h2>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Filter results">
+      <button type="button" class="seg-btn active" data-filter="all">All</button>
+      <button type="button" class="seg-btn" data-filter="wrong">Wrong only</button>
+      <button type="button" class="seg-btn" data-filter="correct">Correct only</button>
+    </div>
+    <label class="sr-only" for="search">Search messages</label>
+    <input id="search" class="search" type="search" placeholder="Search messages...">
+    <span class="muted small" id="shown">&nbsp;</span>
+    <button id="export-btn" class="btn btn-ghost btn-sm" type="button">Export CSV</button>
+  </div>
   <div class="card table-wrap">
     <table class="table" id="results-table">
       <thead>
