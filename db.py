@@ -42,4 +42,8 @@ def get_stats():
             "SELECT decision, COUNT(*) AS count FROM decisions GROUP BY decision"
         ).fetchall()
         by_decision = {row["decision"]: row["count"] for row in rows}
-    return {"total_checked": total, "by_decision": by_decision}
+        label_rows = connection.execute(
+            "SELECT label, COUNT(*) AS count FROM decisions GROUP BY label"
+        ).fetchall()
+        by_label = {row["label"]: row["count"] for row in label_rows}
+    return {"total_checked": total, "by_decision": by_decision, "by_label": by_label}

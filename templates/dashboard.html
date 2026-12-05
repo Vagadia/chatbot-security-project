@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Chatbot Security Framework{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Security dashboard</h1>
+    <p class="muted" id="updated">Loading...</p>
+  </div>
+  <button id="refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+</div>
+
+<div id="demo-banner" class="banner" hidden>
+  Demo data from the test stub. These numbers are placeholders, not real results.
+</div>
+<div id="error-banner" class="banner banner-error" hidden></div>
+
+<section class="section">
+  <h2>Messages checked</h2>
+  <div class="grid grid-4">
+    <div class="card stat"><span class="stat-label">Total</span><span class="stat-value" id="s-total">–</span></div>
+    <div class="card stat"><span class="stat-label">Allowed</span><span class="stat-value v-allow" id="s-allowed">–</span></div>
+    <div class="card stat"><span class="stat-label">Flagged</span><span class="stat-value v-flag" id="s-flagged">–</span></div>
+    <div class="card stat"><span class="stat-label">Blocked</span><span class="stat-value v-block" id="s-blocked">–</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Detection results by label</h2>
+  <div class="card">
+    <div id="label-bars" class="bars"><p class="muted">No data yet.</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Model performance on the test set</h2>
+  <div class="grid grid-4">
+    <div class="card stat"><span class="stat-label">Precision</span><span class="stat-value" id="m-precision">–</span></div>
+    <div class="card stat"><span class="stat-label">Recall</span><span class="stat-value" id="m-recall">–</span></div>
+    <div class="card stat"><span class="stat-label">F1-score</span><span class="stat-value" id="m-f1">–</span></div>
+    <div class="card stat"><span class="stat-label">False-positive rate</span><span class="stat-value" id="m-fpr">–</span></div>
+  </div>
+  <p class="note">These come from evaluating the saved model on messages it was not trained on.</p>
+</section>
+
+<section class="section">
+  <h2>Confusion matrix</h2>
+  <div class="card table-wrap" id="confusion"><p class="muted">No evaluation data yet.</p></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,11 +1,16 @@
-# Girish dataset contribution
+# Backend patch for Girish's `app.py` and `db.py`
 
-Synthetic messages written for this project; no real personal data or secrets are included.
-CSV columns: `text`, `label`, `contributor`.
+Copy these two files over the ones on the `girish-backend` branch, then copy the
+frontend `templates/` and `static/` folders into the project root.
 
-- normal: 25 examples
-- prompt_injection: 25 examples
-- jailbreak: 25 examples
-- protected_information: 25 examples
+What changed (and why)
+1. app.py: added missing `import json` and `import os`. Without them /api/evaluation
+   crashed with a NameError.
+2. app.py: added page routes /, /chat, /dashboard, /tests. The old JSON status page moved to /api/status.
+3. app.py: /api/run-tests now runs girish_prompts.csv through make_decision() and returns
+   one row per prompt (message, expected, predicted, score, decision). The old version ran
+   pytest on a "tests" folder that does not exist in the repo.
+4. db.py: get_stats() now also returns by_label so the Dashboard bar chart works.
 
-This is Girish's contribution only. Joel should combine it with the contributions from the other team members, check any public dataset licences, remove duplicates, and prepare the final model dataset.
+One edit needed in test_api.py: in test_home_page_opens change `client.get("/")` to `client.get("/api/status")`.
+After that, `pytest -q` gives 10 passed.

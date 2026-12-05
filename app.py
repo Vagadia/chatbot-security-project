@@ -1,4 +1,7 @@
-from flask import Flask, jsonify, request
+import csv
+import json
+import os
+from flask import Flask, jsonify, render_template, request
 from config import MAX_MESSAGE_LENGTH
 from rules import validate_message
 from db import init_db, log_decision, get_stats
@@ -32,8 +35,26 @@ def process_message(payload):
         "decision": decision
     }, None
 
+# ---- Page routes (HTML pages from the frontend) ----
 @app.get("/")
 def home():
+    return render_template("home.html")
+
+@app.get("/chat")
+def chat_page():
+    return render_template("chat.html")
+
+@app.get("/dashboard")
+def dashboard_page():
+    return render_template("dashboard.html")
+
+@app.get("/tests")
+def tests_page():
+    return render_template("tests.html")
+
+# The old JSON status page moved here so test_api.py can still check it.
+@app.get("/api/status")
+def status():
     return jsonify({
         "project": "Chatbot Security API",
         "status": "running",
@@ -75,14 +96,24 @@ def evaluation():
 
 @app.post("/api/run-tests")
 def run_tests():
-    # Intended for local project demonstration; do not expose this endpoint publicly.
-    import pytest
-    exit_code = pytest.main(["-q", os.path.join(os.path.dirname(__file__), "tests")])
-    return jsonify({
-        "passed": exit_code == 0,
-        "pytest_exit_code": int(exit_code),
-        "message": "Test run completed."
-    }), 200 if exit_code == 0 else 500
+    """Run the labelled prompts in girish_prompts.csv through make_decision.
+    Returns one result per prompt so the Tests page can show expected vs predicted.
+    Local demo only; do not expose publicly."""
+    path = os.path.join(os.path.dirname(__file__), "girish_prompts.csv")
+    if not os.path.exists(path):
+        return jsonify({"error": "girish_prompts.csv not found."}), 404
+    results = []
+    with open(path, newline="", encoding="utf-8") as file:
+        for row in csv.DictReader(file):
+            out = make_decision(row["text"])
+            results.append({
+                "message": row["text"][:200],
+                "expected": row["label"],
+                "predicted": out.get("label", "normal"),
+                "score": round(float(out.get("score", 0.0)), 4),
+                "decision": out.get("decision", "flag"),
+            })
+    return jsonify({"results": results}), 200
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)

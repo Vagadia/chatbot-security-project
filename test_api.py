@@ -5,7 +5,7 @@ def setup_function():
 
 def test_home_page_opens():
     client = app_module.app.test_client()
-    response = client.get("/")
+    response = client.get("/api/status")
     assert response.status_code == 200
     assert response.get_json()["status"] == "running"
 

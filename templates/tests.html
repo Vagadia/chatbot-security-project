@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Tests | Chatbot Security Framework{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Test page</h1>
+    <p class="muted">Runs a set of messages with known labels and compares them with what the model predicts.</p>
+  </div>
+  <button id="run-btn" class="btn btn-primary" type="button">Run tests</button>
+</div>
+
+<div id="demo-banner" class="banner" hidden>
+  Demo data from the test stub. These results are placeholders, not real results.
+</div>
+<div id="error-banner" class="banner banner-error" hidden></div>
+
+<section class="section" id="summary-section" hidden>
+  <h2>Summary</h2>
+  <div class="grid grid-3">
+    <div class="card stat"><span class="stat-label">Tests run</span><span class="stat-value" id="t-total">–</span></div>
+    <div class="card stat"><span class="stat-label">Correct</span><span class="stat-value v-allow" id="t-correct">–</span></div>
+    <div class="card stat"><span class="stat-label">Wrong</span><span class="stat-value v-block" id="t-wrong">–</span></div>
+  </div>
+</section>
+
+<section class="section" id="matrix-section" hidden>
+  <h2>Confusion matrix</h2>
+  <p class="note">Rows are the expected label. Columns are what the model predicted. Numbers on the diagonal are correct.</p>
+  <div class="card table-wrap" id="confusion"></div>
+</section>
+
+<section class="section" id="results-section" hidden>
+  <h2>Expected vs predicted</h2>
+  <div class="card table-wrap">
+    <table class="table" id="results-table">
+      <thead>
+        <tr><th>Message</th><th>Expected</th><th>Predicted</th><th>Risk</th><th>Decision</th><th>Result</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<p id="empty-hint" class="muted">Press "Run tests" to start.</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tests.js') }}"></script>
+{% endblock %}
