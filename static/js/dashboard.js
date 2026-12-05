@@ -130,17 +130,24 @@ function renderEvaluation(ev) {
     return;
   }
   if (ev && ev.results && typeof ev.results === "object") ev = ev.results;
-  $("m-precision").textContent = pct(first(ev, ["precision"], null));
-  $("m-recall").textContent = pct(first(ev, ["recall"], null));
-  $("m-f1").textContent = pct(first(ev, ["f1", "f1_score"], null));
-  $("m-fpr").textContent = pct(first(ev, ["false_positive_rate", "fpr"], null));
+  $("m-precision").textContent = pct(first(ev, ["precision", "precision_macro"], null));
+  $("m-recall").textContent = pct(first(ev, ["recall", "recall_macro"], null));
+  $("m-f1").textContent = pct(first(ev, ["f1", "f1_score", "f1_macro"], null));
+  $("m-fpr").textContent = pct(first(ev, ["false_positive_rate", "fpr", "false_positive_rate_normal_as_attack"], null));
 
   const matrix = first(ev, ["confusion_matrix", "confusion"], null);
-  const labels = first(ev, ["labels", "classes"], LABEL_ORDER);
+  const labels = first(ev, ["labels", "classes", "labels_order"], LABEL_ORDER);
   if (Array.isArray(matrix) && matrix.length > 0) {
     renderConfusion($("confusion"), labels, matrix);
   }
   $("demo-banner").hidden = !ev.demo;
+
+  // Show where the numbers come from, so they are not mistaken for real-world results.
+  const parts = [];
+  if (ev.test_count) parts.push("Based on " + ev.test_count + " held-out test messages.");
+  if (ev.precision_macro !== undefined) parts.push("Precision, recall and F1 are averaged over the four categories.");
+  if (ev.note) parts.push(ev.note);
+  $("eval-note").textContent = parts.join(" ");
 }
 
 async function load() {

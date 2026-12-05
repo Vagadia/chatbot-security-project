@@ -100,7 +100,7 @@ function addSecurityResult(userWrap, result) {
     ["Why", LABEL_EXPLAIN[result.label] || "No explanation available for this label."],
     ["Risk score", risk.toFixed(2) + " (0 = safe, 1 = very risky)"],
     ["Decision", DECISION_EXPLAIN[result.decision] || DECISION_EXPLAIN.unknown],
-  ].forEach(([k, v]) => {
+  ].concat(result.reason ? [["Reason", result.reason]] : []).forEach(([k, v]) => {
     const line = el("div", "details-row");
     line.appendChild(el("span", "details-key", k));
     line.appendChild(el("span", "", v));

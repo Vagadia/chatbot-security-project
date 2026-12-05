@@ -83,6 +83,7 @@ function normalizeCheck(d) {
     decision: decisionKey(first(d, ["decision", "action"], "")),
     reply: first(d, ["reply", "response", "bot_reply"], ""),
     warning: first(d, ["warning"], ""),
+    reason: first(d, ["reason"], ""),
   };
 }
 
