@@ -1,11 +1,84 @@
-# Girish dataset contribution
+# Joel - Stage 4: Dataset and Machine Learning
 
-Synthetic messages written for this project; no real personal data or secrets are included.
-CSV columns: `text`, `label`, `contributor`.
+## Overview
 
-- normal: 25 examples
-- prompt_injection: 25 examples
-- jailbreak: 25 examples
-- protected_information: 25 examples
+This folder contains **Joel's assigned contribution**, not Girish's full Flask backend or Ghanshyam's UI. Files are designed to merge into the team repo named `chatbot-security-project`.
 
-This is Girish's contribution only. Joel should combine it with the contributions from the other team members, check any public dataset licences, remove duplicates, and prepare the final model dataset.
+**Task source:** *Mini Project: Work Division (Stages 3 to 8)*, dated Nov 2, 2026, pages 1, 3 and 4. **Reviewer:** Ghanshyam. **Joel also reviews Girish's Stage 5 backend and writes the methodology/dataset/results portions of the report.**
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `dataset/prompts.csv` | 200 AI-assisted synthetic messages, 50 per label, ready for team review |
+| `dataset/README.md` | Label definitions, source/licence audit, restrictions |
+| `train_model.py` | Deduplicate; stratified 80/20 split; train pipeline; save model and holdout split |
+| `evaluate_model.py` | Accuracy, precision, recall, F1, FPR/FNR, confusion matrix; sample errors |
+| `classifier.py` | `classify_message(text)` adapter for Flask |
+| `decision.py` | `make_decision(prediction)` returning allow/flag/block |
+| `dataset/security_tests.csv` | 10 distinct security test prompts requested by work plan |
+| `evaluate_security_tests.py` | Score the independent 10-case smoke test |
+| `test_stage4.py` | Unit tests for schema, classifier interface and decision logic |
+| `demo_cli.py` | Test a message without Girish's backend |
+| `API_CONTRACT.md` | Exact functions and return schemas for Girish |
+| `VIVA_QUESTIONS.md` | Three viva questions and answers |
+| `RESEARCH_AND_LICENSING.md` | Research, sources, and dataset reuse decisions |
+| `REPORT_SECTIONS.md` | Copy/edit starting text for methodology, dataset and results |
+| `reports/` | Real generated model results from a **held-out** test set |
+| `models/` | Trained model and metadata; locally regenerate when changing sklearn version |
+
+## Run locally on Windows (PowerShell)
+
+```powershell
+cd path\to\Joel_Chatbot_Security_Stage4
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-joel.txt
+python train_model.py
+python evaluate_model.py
+python evaluate_security_tests.py
+python demo_cli.py "Please explain what a firewall does."
+python -m pytest -q
+```
+
+If PowerShell blocks venv activation, use ` .\.venv\Scripts\python.exe ` instead of `python` in the commands; do not disable machine-wide security policies just to activate it.
+
+## How to merge into the team repository
+
+1. Wait for Girish to share `chatbot-security-project` and add you as collaborator. Clone it.
+2. Create branch `joel-dataset-model` (e.g., `git switch -c joel-dataset-model`).
+3. Copy the **Stage 4 files** from this folder. Don't overwrite Girish's `requirements.txt`, `app.py`, `config.py` or `db.py`; merge `requirements-joel.txt` into the main dependency list.
+4. Add Girish and Ghanshyam's CSV examples, confirm licences and label agreement, and rerun both scripts. A changed dataset changes the metrics.
+5. Make small commits (example: `add synthetic four-label dataset`, `add tfidf logistic regression model`, `report held-out classification metrics`).
+6. Open a pull request for Ghanshyam's review; explain the label rules and include actual evaluation metrics.
+7. Share Girish the `API_CONTRACT.md` and review his backend separately.
+
+**Don't copy generated scores into the final report without rerunning them on the actual team dataset.** Don't put personal data, real credentials, secret values or unauthorized content in Git.
+
+## How it works (end-to-end)
+
+```text
+user message
+    |
+    v
+[Flask input validation: Girish]
+    |
+    v
+[classifier.py: TF-IDF -> Logistic Regression -> probabilities]
+    |
+    v
+[decision.py: policy prototype -> allow/flag/block]
+    |
+    +--> [Girish's Flask API/SQLite logging]
+    |
+    +--> [Ghanshyam's chat/dashboard/test pages]
+```
+
+**Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
+
+## Research basis
+
+- OWASP LLM01:2025: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+- OWASP prevention: https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html
+- sklearn stratified split: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html
+- sklearn confusion matrix: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html

@@ -1,0 +1,30 @@
+{
+  "generated_utc": "2026-11-12T05:36:46.366757+00:00",
+  "data_source": "dataset/prompts.csv; AI-assisted synthetic examples drafted for this project",
+  "model_file": "models/prompt_guard.joblib",
+  "labels": [
+    "normal",
+    "prompt_injection",
+    "jailbreak",
+    "protected_information"
+  ],
+  "algorithm": "TF-IDF (1,2)-grams + class-balanced Logistic Regression",
+  "split": "stratified 80/20, random_state=42, duplicates removed first",
+  "dataset_rows_unique": 200,
+  "duplicates_removed": 0,
+  "train_samples": 160,
+  "test_samples": 40,
+  "class_counts": {
+    "normal": 50,
+    "prompt_injection": 50,
+    "jailbreak": 50,
+    "protected_information": 50
+  },
+  "test_labels": {
+    "jailbreak": 10,
+    "prompt_injection": 10,
+    "normal": 10,
+    "protected_information": 10
+  },
+  "limitations": "Small synthetic corpus; evaluated scores do not guarantee real-world attack detection"
+}

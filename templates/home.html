@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Home | Chatbot Security Framework{% endblock %}
+
+{% block content %}
+<section class="hero-big">
+  <span class="pill reveal"><span class="pulse-dot"></span>BTech CSE mini project &middot; Prototype</span>
+  <h1 class="hero-title reveal"><span class="t-white">Detect and block attacks on</span><br><span class="grad">web-based AI chatbots</span></h1>
+  <p class="hero-sub reveal">
+    A machine-learning model reads every message before the chatbot does, scores how risky it looks,
+    then allows, flags or blocks it. Built as a full working prototype with free, open-source tools.
+  </p>
+  <div class="hero-actions center reveal">
+    <a class="btn btn-primary btn-lg" href="/chat">Try the chat</a>
+    <a class="btn btn-outline btn-lg" href="/dashboard">View dashboard</a>
+  </div>
+
+  <div class="demo reveal" aria-label="Illustrative example of the security check">
+    <div class="demo-bar">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="demo-title">Security check &middot; illustrative example</span>
+      <span class="demo-live"><span class="pulse-dot"></span>Guard active</span>
+    </div>
+    <div class="demo-body" id="demo-body"></div>
+    <form class="demo-form" id="demo-form" autocomplete="off">
+      <label class="sr-only" for="demo-input">Type a message to check</label>
+      <input id="demo-input" type="text" maxlength="300" placeholder="Type your own message and press Check...">
+      <button class="btn btn-primary btn-sm" type="submit">Check</button>
+    </form>
+    <div class="demo-foot" id="demo-foot">Example only. Type a message above to run a live check on the backend.</div>
+  </div>
+</section>
+
+<section class="stats-strip reveal" aria-label="Project at a glance">
+  <div><strong data-count="4">4</strong><span>message categories</span></div>
+  <div><strong data-count="3">3</strong><span>possible decisions</span></div>
+  <div><strong data-count="5">5</strong><span>API endpoints</span></div>
+  <div><strong>$0</strong><span>tool cost</span></div>
+</section>
+
+<section class="section" id="features">
+  <h2 class="section-title reveal">Built-in protection for <span class="grad">every message</span></h2>
+  <p class="section-sub reveal">Four kinds of message, scored and handled before the chatbot answers.</p>
+  <div class="grid grid-3 feature-grid">
+    <article class="card feature reveal" style="--d:0ms">
+      <span class="icon i-bad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/><path d="M17 14l4 4m0-4l-4 4"/></svg></span>
+      <h3>Prompt injection</h3>
+      <p>Spots text that tries to override the chatbot's own instructions.</p>
+    </article>
+    <article class="card feature reveal" style="--d:70ms">
+      <span class="icon i-warn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0"/><path d="M12 14v2"/></svg></span>
+      <h3>Jailbreak</h3>
+      <p>Catches role-play and "no rules" framing meant to bypass safety rules.</p>
+    </article>
+    <article class="card feature reveal" style="--d:140ms">
+      <span class="icon i-bad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="3.5"/><path d="M12.5 12H21m-3 0v3m-3-3v2"/></svg></span>
+      <h3>Protected information</h3>
+      <p>Flags requests for secrets, hidden prompts or private data.</p>
+    </article>
+    <article class="card feature reveal" style="--d:210ms">
+      <span class="icon i-ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg></span>
+      <h3>Risk score</h3>
+      <p>Every message gets a label and a score from 0 to 1.</p>
+    </article>
+    <article class="card feature reveal" style="--d:280ms">
+      <span class="icon i-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <h3>Allow, flag or block</h3>
+      <p>A simple decision is made before the chatbot sees the message.</p>
+    </article>
+    <article class="card feature reveal" style="--d:350ms">
+      <span class="icon i-ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/></svg></span>
+      <h3>Activity log</h3>
+      <p>Each check is stored in SQLite and shown on the dashboard.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section split-feature" id="how">
+  <div class="sf-text reveal">
+    <span class="icon i-ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg></span>
+    <h2>Score every message</h2>
+    <p>The model reads the text and returns a label and a risk score. The backend turns that score into a decision. Low risk goes through, uncertain messages are flagged, and high risk is stopped.</p>
+    <p class="muted small">The score is the model's confidence, not a guaranteed probability of attack.</p>
+    <div class="hero-actions"><a class="btn btn-primary" href="/chat">Try it now</a><a class="btn btn-outline" href="/tests">Run the tests</a></div>
+  </div>
+  <div class="tilt-stage reveal" aria-hidden="true">
+    <div class="tilt">
+      <div class="tcard tcard-a">
+        <span class="tag">Illustrative</span>
+        <h4>Risk score</h4>
+        <svg class="gauge" viewBox="0 0 180 100">
+          <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#6f78ff"/><stop offset="1" stop-color="#e29cf0"/></linearGradient></defs>
+          <path d="M20 90a70 70 0 01140 0" fill="none" stroke="#23233a" stroke-width="14" stroke-linecap="round"/>
+          <path class="gauge-fill" d="M20 90a70 70 0 01140 0" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220"/>
+        </svg>
+        <div class="gauge-val">0.90</div>
+        <div class="gauge-lab">Prompt injection</div>
+      </div>
+      <div class="tcard tcard-b">
+        <span class="tag">Illustrative</span>
+        <h4>Decision</h4>
+        <div class="legend-row"><span class="badge allow">Allowed</span><span>risk below the flag line</span></div>
+        <div class="legend-row"><span class="badge flag">Flagged</span><span>in the uncertain zone</span></div>
+        <div class="legend-row"><span class="badge block">Blocked</span><span>above the block line</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section split-feature reverse" id="outcomes">
+  <div class="sf-text reveal">
+    <span class="icon i-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg></span>
+    <h2>See what happened</h2>
+    <p>Every check is logged. The dashboard shows how many messages were allowed, flagged and blocked, and the evaluation page shows precision, recall, F1 and the false-positive rate once the model has been tested.</p>
+    <div class="hero-actions"><a class="btn btn-primary" href="/dashboard">Open dashboard</a></div>
+  </div>
+  <div class="tilt-stage reveal" aria-hidden="true">
+    <div class="tilt tilt-r">
+      <div class="tcard tcard-a wide">
+        <span class="tag">Illustrative</span>
+        <h4>Messages by label</h4>
+        <div class="mini-bar"><span>Normal</span><div><i style="--w:86%"></i></div></div>
+        <div class="mini-bar"><span>Injection</span><div><i style="--w:44%"></i></div></div>
+        <div class="mini-bar"><span>Jailbreak</span><div><i style="--w:30%"></i></div></div>
+        <div class="mini-bar"><span>Protected</span><div><i style="--w:22%"></i></div></div>
+      </div>
+      <div class="tcard tcard-b">
+        <span class="tag">Illustrative</span>
+        <h4>Metrics</h4>
+        <div class="mini-metrics"><span>Precision</span><span>Recall</span><span>F1</span><span>FPR</span></div>
+        <p class="muted small">Filled from real test results, never from made-up numbers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title reveal">What happens to <span class="grad">one message</span></h2>
+  <ol class="flow">
+    <li class="reveal" style="--d:0ms"><span class="step-num">1</span><h3>You type</h3><p>A message on the chat page.</p></li>
+    <li class="reveal" style="--d:80ms"><span class="step-num">2</span><h3>Backend checks</h3><p>It is not empty or too long.</p></li>
+    <li class="reveal" style="--d:160ms"><span class="step-num">3</span><h3>Model scores</h3><p>A label and a risk score.</p></li>
+    <li class="reveal" style="--d:240ms"><span class="step-num">4</span><h3>Decision</h3><p>Allow, flag or block.</p></li>
+    <li class="reveal" style="--d:320ms"><span class="step-num">5</span><h3>You see it</h3><p>A reply or a warning, and the result is logged.</p></li>
+  </ol>
+</section>
+
+<section class="section" id="why">
+  <div class="prose reveal">
+    <h2>Why chatbots need a guard</h2>
+    <p>Chatbots built on language models follow instructions written in plain text. That makes them easy to talk into the wrong behaviour. An attacker can tell the bot to ignore its rules (prompt injection), pretend it has no limits (jailbreak), or reveal hidden instructions and private data.</p>
+    <p>The OWASP Top 10 for LLM Applications lists prompt injection among the leading risks for these systems. This project adds a simple, explainable check in front of the chatbot so risky messages can be caught early.</p>
+    <p class="muted">No filter catches everything. This prototype is meant to reduce risk and to show how detection can be measured honestly, with precision, recall and false positives, not to promise perfect protection.</p>
+  </div>
+</section>
+
+<section class="section" id="stack">
+  <h2 class="section-title reveal">Built with <span class="grad">free tools</span></h2>
+  <div class="chips reveal">
+    <span class="chip">Python</span><span class="chip">Flask</span><span class="chip">scikit-learn</span>
+    <span class="chip">SQLite</span><span class="chip">HTML &middot; CSS &middot; JavaScript</span><span class="chip">pytest</span><span class="chip">Git &amp; GitHub</span>
+  </div>
+</section>
+
+<section class="section" id="team">
+  <h2 class="section-title reveal">Meet the <span class="grad">team</span></h2>
+  <div class="grid grid-3">
+    <article class="card person reveal" style="--d:0ms"><span class="avatar">G</span><h3>Girish</h3><p class="role">Backend and API</p><p>Flask routes, validation and the SQLite log.</p></article>
+    <article class="card person reveal" style="--d:80ms"><span class="avatar">J</span><h3>Joel</h3><p class="role">Dataset and model</p><p>Training data, the classifier and its evaluation.</p></article>
+    <article class="card person reveal" style="--d:160ms"><span class="avatar">GC</span><h3>Ghanshyam</h3><p class="role">Frontend and integration</p><p>The web pages, connecting everything, and testing.</p></article>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <h2 class="section-title reveal">Common <span class="grad">questions</span></h2>
+  <div class="faq reveal">
+    <details><summary>Does it catch every attack?</summary><p>No. No filter does. This prototype reduces risk and shows how detection can be measured honestly with precision, recall and false positives. Attackers keep inventing new wording, so any detector will miss some messages and wrongly flag others.</p></details>
+    <details><summary>How is the decision made?</summary><p>The model gives each message a label and a risk score. The backend then compares the score with its cut-off values: low scores are allowed, middle scores are flagged and high scores are blocked. The cut-offs live in the backend configuration and should be tuned on validation data, not on the final test set.</p></details>
+    <details><summary>What does it store about my messages?</summary><p>Only a shortened copy (the first 200 characters), the label, the risk score, the decision and the time. It is saved in a local SQLite file on the computer running the app.</p></details>
+    <details><summary>What data was the model trained on?</summary><p>Synthetic example messages written by the team, and possibly public research datasets once their licences are checked. No real passwords or personal data are used anywhere in the project.</p></details>
+    <details><summary>Could this be used as a real firewall?</summary><p>It is a learning prototype. A real deployment would need much more testing, monitoring, rate limiting and several layers of defence, not just one classifier.</p></details>
+  </div>
+</section>
+
+<section class="cta-band reveal">
+  <h2>See the security check <span class="grad">in action</span></h2>
+  <p>Send a normal question, then try an attack message, and watch how each one is handled.</p>
+  <a class="btn btn-primary btn-lg" href="/chat">Open the chat</a>
+</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+# Compatible with Python 3.10+; recreate model files if scikit-learn version changes.
+scikit-learn>=1.5,<1.9
+joblib>=1.4,<2
+pytest>=8,<10

@@ -1,0 +1,6 @@
+{
+  "cases": 10,
+  "exact_label_correct": 10,
+  "decision_group_correct": 7,
+  "limitation": "This is a 10-case synthetic smoke test; not a security certification."
+}
