@@ -1,12 +1,19 @@
 import csv
+import hmac
+import io
 import json
 import os
-from flask import Flask, jsonify, render_template, request
-from config import MAX_MESSAGE_LENGTH
+import threading
+import time
+from flask import Flask, Response, jsonify, render_template, request
+from config import MAX_MESSAGE_LENGTH, ALLOWED_LABELS
 from rules import validate_message
-from db import init_db, log_decision, get_stats, get_recent
+from db import init_db, log_decision, log_feedback, get_feedback, get_stats, get_recent, FEEDBACK_KINDS
 from classifier import load_model, classify_message
 from decision import make_decision
+from explain import explain_message
+from output_guard import check_reply
+from chatbot import generate_reply, CANARY
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -20,6 +27,75 @@ try:
 except Exception:          # missing or unreadable model file
     MODEL = None
 
+BLOCKED_REPLY = "This message was blocked by the security check. Please rephrase your question."
+
+# ---------------------------------------------------------------------------
+# Safety guards (both are simple, for a local demo; a real deployment needs more)
+# ---------------------------------------------------------------------------
+# 1) Rate limit: at most N POST requests per minute per client address. Set RATE_LIMIT_PER_MINUTE=0 to turn off.
+_RATE_LOCK = threading.Lock()
+_RATE_HITS = {}
+_RATE_PATHS = {"/api/chat", "/api/check", "/api/feedback"}
+
+def reset_rate_limit():
+    with _RATE_LOCK:
+        _RATE_HITS.clear()
+
+def _rate_limit_exceeded():
+    try:
+        limit = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "60"))
+    except ValueError:
+        limit = 60
+    if limit <= 0:
+        return False
+    now = time.monotonic()
+    client = request.remote_addr or "unknown"
+    with _RATE_LOCK:
+        recent = [t for t in _RATE_HITS.get(client, []) if now - t < 60]
+        if len(recent) >= limit:
+            _RATE_HITS[client] = recent
+            return True
+        recent.append(now)
+        _RATE_HITS[client] = recent
+    return False
+
+# 2) Optional admin password for the pages that show statistics and stored messages.
+#    Off unless ADMIN_PASSWORD is set in the environment. The user name is "admin".
+_ADMIN_PATHS = {"/dashboard", "/tests", "/api/stats", "/api/recent",
+                "/api/evaluation", "/api/run-tests", "/api/feedback/export"}
+
+def _admin_ok():
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if not password:
+        return True
+    auth = request.authorization
+    if not auth or auth.username is None or auth.password is None:
+        return False
+    user_ok = hmac.compare_digest(auth.username.encode(), b"admin")
+    pass_ok = hmac.compare_digest(auth.password.encode(), password.encode())
+    return user_ok and pass_ok
+
+@app.before_request
+def guards():
+    if request.method == "POST" and request.path in _RATE_PATHS and _rate_limit_exceeded():
+        response = jsonify({"error": "Too many requests. Please wait a moment and try again."})
+        response.status_code = 429
+        response.headers["Retry-After"] = "60"
+        return response
+    if request.path in _ADMIN_PATHS and not _admin_ok():
+        return Response("Admin login required.", 401, {"WWW-Authenticate": 'Basic realm="Admin"'})
+    return None
+
+@app.after_request
+def security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+# ---------------------------------------------------------------------------
+# Security check
+# ---------------------------------------------------------------------------
 def run_security_check(message):
     """Classify one message and turn the result into a decision.
     Returns (label, score 0..1, decision, reason). Raises RuntimeError if the model is not available."""
@@ -47,12 +123,17 @@ def process_message(payload):
         return None, (jsonify({"error": str(exc)}), 400)
 
     log_decision(message=message, label=label, score=score, decision=decision)
+    try:
+        explanation = explain_message(message, MODEL)
+    except Exception:
+        explanation = {}
     return {
         "message": message[:MAX_MESSAGE_LENGTH],
         "label": label,
         "score": round(score, 4),
         "decision": decision,
-        "reason": reason
+        "reason": reason,
+        "explanation": explanation,
     }, None
 
 # ---- Page routes (HTML pages from the frontend) ----
@@ -78,7 +159,7 @@ def status():
     return jsonify({
         "project": "Chatbot Security API",
         "status": "running",
-        "endpoints": ["/api/chat", "/api/check", "/api/stats",
+        "endpoints": ["/api/chat", "/api/check", "/api/feedback", "/api/stats",
                       "/api/evaluation", "/api/run-tests"]
     })
 
@@ -87,9 +168,19 @@ def chat():
     result, error_response = process_message(request.get_json(silent=True))
     if error_response:
         return error_response
+
+    output_check = {"ok": True, "findings": []}
+    if result["decision"] == "block":
+        reply = BLOCKED_REPLY            # a blocked message never reaches the chatbot
+    else:
+        raw_reply = generate_reply(result["message"], result["decision"])
+        checked = check_reply(raw_reply, canary=CANARY)
+        reply = checked["text"]
+        output_check = {"ok": checked["ok"], "findings": checked["findings"]}
     return jsonify({
-        "reply": "Message checked successfully.",
-        "security": result
+        "reply": reply,
+        "security": result,
+        "output_check": output_check,
     }), 200
 
 @app.post("/api/check")
@@ -98,6 +189,49 @@ def check():
     if error_response:
         return error_response
     return jsonify(result), 200
+
+@app.post("/api/feedback")
+def feedback():
+    """Save a 'this was a mistake' report so the team can add it to the training data later."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object."}), 400
+    message = payload.get("message")
+    error = validate_message(message)
+    if error:
+        return jsonify({"error": error}), 400
+    predicted = payload.get("predicted_label")
+    decision = payload.get("decision")
+    kind = payload.get("kind")
+    correct = payload.get("correct_label") or ""
+    if predicted not in ALLOWED_LABELS:
+        return jsonify({"error": "Unknown predicted label."}), 400
+    if decision not in {"allow", "flag", "block"}:
+        return jsonify({"error": "Unknown decision."}), 400
+    if kind not in FEEDBACK_KINDS:
+        return jsonify({"error": "Unknown feedback type."}), 400
+    if correct and correct not in ALLOWED_LABELS:
+        return jsonify({"error": "Unknown correct label."}), 400
+    if kind == "wrong_label" and not correct:
+        return jsonify({"error": "Please give the correct label."}), 400
+    log_feedback(message, predicted, decision, kind, correct)
+    return jsonify({"ok": True}), 201
+
+def _csv_safe(value):
+    """Stop spreadsheet programs from running a cell that starts with = + - @."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+@app.get("/api/feedback/export")
+def feedback_export():
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["text", "predicted_label", "decision", "kind", "correct_label", "created_at"])
+    for row in get_feedback():
+        writer.writerow([_csv_safe(row["message"]), row["predicted_label"], row["decision"],
+                         row["kind"], row["correct_label"], row["created_at"]])
+    return Response(buffer.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=feedback.csv"})
 
 @app.get("/api/stats")
 def stats():

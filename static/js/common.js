@@ -84,6 +84,8 @@ function normalizeCheck(d) {
     reply: first(d, ["reply", "response", "bot_reply"], ""),
     warning: first(d, ["warning"], ""),
     reason: first(d, ["reason"], ""),
+    explanation: (d && typeof d.explanation === "object" && d.explanation) ? d.explanation : null,
+    outputCheck: (d && typeof d.output_check === "object" && d.output_check) ? d.output_check : null,
   };
 }
 

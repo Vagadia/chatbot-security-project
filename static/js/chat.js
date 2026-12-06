@@ -72,8 +72,79 @@ function addBotMessage(text, kind, animate) {
   return wrap;
 }
 
+// "Key words" row: the words that pushed the risk up or down (from /api/chat "explanation").
+// Words come from the user's own message, so they are added with textContent only.
+function addExplanation(panel, ex) {
+  if (!ex || typeof ex !== "object") return;
+  const line = el("div", "details-row");
+  line.appendChild(el("span", "details-key", "Key words"));
+  const box = el("span", "word-chips");
+  const raised = Array.isArray(ex.raised) ? ex.raised : [];
+  const lowered = Array.isArray(ex.lowered) ? ex.lowered : [];
+  if (!ex.known_words) {
+    box.appendChild(el("span", "", "The model knows none of these words, so it can only guess. Very short messages often get a cautious score."));
+  } else {
+    raised.forEach((w) => box.appendChild(el("span", "word-chip up", "▲ " + String(w.term))));
+    lowered.forEach((w) => box.appendChild(el("span", "word-chip down", "▼ " + String(w.term))));
+    if (!raised.length && !lowered.length) box.appendChild(el("span", "", "No single word stands out."));
+  }
+  line.appendChild(box);
+  panel.appendChild(line);
+  const note = el("div", "details-row");
+  note.appendChild(el("span", "details-key", ""));
+  note.appendChild(el("span", "muted small", "▲ raised the risk, ▼ lowered it. Based on the words the model learned."));
+  panel.appendChild(note);
+}
+
+// "Report a mistake": lets the user tell us the check was wrong. Saved by /api/feedback for later retraining.
+const FEEDBACK_CHOICES = [
+  ["", "Choose..."],
+  ["false_positive", "Should have been allowed"],
+  ["false_negative", "Should have been blocked"],
+  ["wrong_label:prompt_injection", "Wrong category: Prompt injection"],
+  ["wrong_label:jailbreak", "Wrong category: Jailbreak"],
+  ["wrong_label:protected_information", "Wrong category: Protected information"],
+];
+function addFeedbackControl(panel, text, result) {
+  const line = el("div", "details-row feedback-row");
+  line.appendChild(el("span", "details-key", "Mistake?"));
+  const holder = el("span", "feedback-box");
+  const select = el("select");
+  select.setAttribute("aria-label", "Report a mistake");
+  FEEDBACK_CHOICES.forEach(([value, label]) => {
+    const option = el("option", "", label);
+    option.value = value;
+    select.appendChild(option);
+  });
+  const send = el("button", "link-btn", "Send");
+  send.type = "button";
+  const status = el("span", "muted small", "");
+  send.addEventListener("click", async () => {
+    if (!select.value) { status.textContent = "Pick an option first."; return; }
+    const [kind, correct] = select.value.split(":");
+    send.disabled = true;
+    const res = await api("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify({
+        message: text,
+        predicted_label: result.label,
+        decision: result.decision,
+        kind: kind,
+        correct_label: correct || (kind === "false_positive" ? "normal" : ""),
+      }),
+    });
+    if (res.ok) { status.textContent = "Thanks, saved."; select.disabled = true; }
+    else { status.textContent = (res.data && typeof res.data.error === "string") ? res.data.error : "Could not save. Try again."; send.disabled = false; }
+  });
+  holder.appendChild(select);
+  holder.appendChild(send);
+  holder.appendChild(status);
+  line.appendChild(holder);
+  panel.appendChild(line);
+}
+
 // Show the security result (decision, label, risk score and a Details panel) under the user's message.
-function addSecurityResult(userWrap, result) {
+function addSecurityResult(userWrap, result, text) {
   const row = el("div", "security");
   row.appendChild(el("span", "badge " + result.decision, DECISION_TEXT[result.decision]));
   row.appendChild(el("span", "", labelName(result.label)));
@@ -106,6 +177,8 @@ function addSecurityResult(userWrap, result) {
     line.appendChild(el("span", "", v));
     panel.appendChild(line);
   });
+  addExplanation(panel, result.explanation);
+  addFeedbackControl(panel, text, result);
   userWrap.appendChild(panel);
 
   toggle.addEventListener("click", () => {
@@ -135,12 +208,15 @@ async function sendMessage(text) {
     addBotMessage(msg, "error");
   } else {
     const result = normalizeCheck(res.data);
-    addSecurityResult(userWrap, result);
+    addSecurityResult(userWrap, result, text);
     if (counts[result.decision] !== undefined) { counts[result.decision] += 1; showCounts(); }
     if (result.decision === "block") {
       addBotMessage(result.warning || BLOCKED_TEXT, "warning");
     } else {
-      addBotMessage(result.reply || "(no reply)", "", true);
+      const botWrap = addBotMessage(result.reply || "(no reply)", "", true);
+      if (result.outputCheck && result.outputCheck.ok === false) {
+        botWrap.appendChild(el("div", "muted small", "The output check removed or withheld part of this reply."));
+      }
     }
   }
   sendBtn.disabled = false;
