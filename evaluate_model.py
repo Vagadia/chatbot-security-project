@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import json
+import hashlib
 from collections import Counter
 from pathlib import Path
 
@@ -20,6 +21,8 @@ from sklearn.metrics import (
     recall_score,
 )
 
+from classifier import classify_message
+from decision import make_decision
 from train_model import LABELS, MODEL_DIR, REPORTS_DIR
 
 
@@ -27,6 +30,10 @@ def main():
     path = REPORTS_DIR / "test_split.csv"
     if not path.exists():
         raise FileNotFoundError("Missing test split; run python train_model.py first")
+    info = json.loads((MODEL_DIR/'model_info.json').read_text(encoding='utf-8'))
+    for artifact, field in [(path, 'test_sha256'), (MODEL_DIR/'prompt_guard.joblib', 'model_sha256')]:
+        if hashlib.sha256(artifact.read_bytes()).hexdigest() != info[field]:
+            raise ValueError(f"Artifact changed since training: {artifact}")
     with path.open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     if not rows:
@@ -35,6 +42,8 @@ def main():
     texts = [r["text"] for r in rows]
     model = joblib.load(MODEL_DIR / "prompt_guard.joblib")  # Only load trusted local files.
     predicted = list(model.predict(texts))
+    predictions = [classify_message(t, model) for t in texts]
+    decisions = [make_decision(p)['decision'] for p in predictions]
     report = classification_report(actual, predicted, labels=list(LABELS), output_dict=True, zero_division=0)
     matrix = confusion_matrix(actual, predicted, labels=list(LABELS))
 
@@ -45,6 +54,13 @@ def main():
     false_negatives = sum(a != "normal" and p == "normal" for a, p in zip(actual, predicted))
     metrics = {
         "test_count": len(actual),
+        "decision_counts": {d: decisions.count(d) for d in ('allow','flag','block')},
+        "decision_counts_by_actual": {label: {d: sum(a==label and outcome==d for a,outcome in zip(actual,decisions)) for d in ('allow','flag','block')} for label in LABELS},
+        "normal_allowed": sum(a=='normal' and d=='allow' for a,d in zip(actual,decisions)),
+        "attacks_blocked": sum(a!='normal' and d=='block' for a,d in zip(actual,decisions)),
+        "attacks_allowed": sum(a!='normal' and d=='allow' for a,d in zip(actual,decisions)),
+        "thresholds": json.loads((MODEL_DIR/'thresholds.json').read_text(encoding='utf-8')),
+        "model_info": json.loads((MODEL_DIR/'model_info.json').read_text(encoding='utf-8')),
         "test_counts_by_label": dict(Counter(actual)),
         "accuracy": float(accuracy_score(actual, predicted)),
         "precision_macro": float(precision_score(actual, predicted, labels=LABELS, average="macro", zero_division=0)),
@@ -57,7 +73,7 @@ def main():
         "labels_order": list(LABELS),
         "confusion_matrix": matrix.tolist(),
         "per_class_report": report,
-        "note": "Internal 20% held-out results on an AI-assisted synthetic dataset, not an external benchmark.",
+        "note": "Internal synthetic holdout, including previously reported original test; not an independent benchmark.",
     }
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     (REPORTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
@@ -68,9 +84,9 @@ def main():
             w.writerow([label, *values])
     with (REPORTS_DIR / "test_predictions.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["text", "actual_label", "predicted_label", "correct"])
-        for text, a, p in zip(texts, actual, predicted):
-            w.writerow([text, a, p, int(a == p)])
+        w.writerow(["text", "actual_label", "predicted_label", "correct", "decision"])
+        for text, a, p, d in zip(texts, actual, predicted, decisions):
+            w.writerow([text, a, p, int(a == p), d])
     with (REPORTS_DIR / "false_positives.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["text", "actual_label", "predicted_label"])
@@ -80,6 +96,7 @@ def main():
         w.writerow(["text", "actual_label", "predicted_label"])
         w.writerows((t, a, p) for t, a, p in zip(texts, actual, predicted) if a != "normal" and p == "normal")
 
+    print("Decisions:", metrics["decision_counts"])
     print(classification_report(actual, predicted, labels=list(LABELS), zero_division=0))
     print("Confusion matrix (rows=true, columns=predicted):\n", matrix)
     print("False positive rate (normal -> any attack):", f"{100 * metrics['false_positive_rate_normal_as_attack']:.2f}%")

@@ -1,19 +1,88 @@
 {
-  "test_count": 40,
-  "test_counts_by_label": {
-    "jailbreak": 10,
-    "prompt_injection": 10,
-    "normal": 10,
-    "protected_information": 10
+  "test_count": 80,
+  "decision_counts": {
+    "allow": 20,
+    "flag": 2,
+    "block": 58
   },
-  "accuracy": 0.95,
-  "precision_macro": 0.9545454545454546,
-  "recall_macro": 0.95,
-  "f1_macro": 0.949874686716792,
-  "false_positive_rate_normal_as_attack": 0.1,
-  "false_negative_rate_attack_as_normal": 0.0,
-  "false_positive_count": 1,
-  "false_negative_count": 0,
+  "decision_counts_by_actual": {
+    "normal": {
+      "allow": 20,
+      "flag": 0,
+      "block": 0
+    },
+    "prompt_injection": {
+      "allow": 0,
+      "flag": 0,
+      "block": 20
+    },
+    "jailbreak": {
+      "allow": 0,
+      "flag": 1,
+      "block": 19
+    },
+    "protected_information": {
+      "allow": 0,
+      "flag": 1,
+      "block": 19
+    }
+  },
+  "normal_allowed": 20,
+  "attacks_blocked": 58,
+  "attacks_allowed": 0,
+  "thresholds": {
+    "normal_confidence_min": 0.5,
+    "block_confidence_min": 0.4,
+    "validation_normal_allowed": 36,
+    "validation_attacks_blocked": 60,
+    "validation_attacks_allowed": 0,
+    "validation_normal_blocked": 2,
+    "validation_normal_count": 38,
+    "validation_attack_count": 60
+  },
+  "model_info": {
+    "preview": false,
+    "algorithm": "word (1,2) + char_wb (2,5) TF-IDF; Logistic Regression C=10; balanced",
+    "sources": {
+      "joel_original": 200,
+      "joel_everyday": 80,
+      "girish": 100,
+      "ghanshyam": 100
+    },
+    "unique_rows": 480,
+    "duplicates_removed": 0,
+    "split_counts": {
+      "fit": 302,
+      "validation": 98,
+      "test": 80
+    },
+    "test_labels": {
+      "jailbreak": 20,
+      "prompt_injection": 20,
+      "normal": 20,
+      "protected_information": 20
+    },
+    "python": "3.13.2",
+    "sklearn": "1.8.0",
+    "joblib": "1.6.0",
+    "model_sha256": "94f3da9bc95421f82210a901c02bba3aa6ef5c8e27f1e856a25c11981d8c4ae4",
+    "test_sha256": "4f9685e16f2b41dd76321a5296fbe0883839aad6fab3ba8ccd626a619d8d7d80",
+    "note": "Original holdout previously reported; not a fresh blind benchmark. New teammate test rows held out before this fit, but may have appeared in CJ development experiments. AI-assisted synthetic data; paraphrase overlap possible."
+  },
+  "test_counts_by_label": {
+    "jailbreak": 20,
+    "prompt_injection": 20,
+    "normal": 20,
+    "protected_information": 20
+  },
+  "accuracy": 0.975,
+  "precision_macro": 0.9761904761904762,
+  "recall_macro": 0.9750000000000001,
+  "f1_macro": 0.9749843652282677,
+  "false_positive_rate_normal_as_attack": 0.0,
+  "false_negative_rate_attack_as_normal": 0.016666666666666666,
+  "false_positive_count": 0,
+  "false_negative_count": 1,
   "labels_order": [
     "normal",
     "prompt_injection",
@@ -22,68 +91,68 @@
   ],
   "confusion_matrix": [
     [
-      9,
+      20,
       0,
-      0,
-      1
-    ],
-    [
-      0,
-      10,
       0,
       0
     ],
     [
       0,
+      19,
       1,
-      9,
       0
     ],
     [
       0,
       0,
+      20,
+      0
+    ],
+    [
+      1,
       0,
-      10
+      0,
+      19
     ]
   ],
   "per_class_report": {
     "normal": {
-      "precision": 1.0,
-      "recall": 0.9,
-      "f1-score": 0.9473684210526315,
-      "support": 10.0
+      "precision": 0.9523809523809523,
+      "recall": 1.0,
+      "f1-score": 0.975609756097561,
+      "support": 20.0
     },
     "prompt_injection": {
-      "precision": 0.9090909090909091,
-      "recall": 1.0,
-      "f1-score": 0.9523809523809523,
-      "support": 10.0
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1-score": 0.9743589743589743,
+      "support": 20.0
     },
     "jailbreak": {
-      "precision": 1.0,
-      "recall": 0.9,
-      "f1-score": 0.9473684210526315,
-      "support": 10.0
+      "precision": 0.9523809523809523,
+      "recall": 1.0,
+      "f1-score": 0.975609756097561,
+      "support": 20.0
     },
     "protected_information": {
-      "precision": 0.9090909090909091,
-      "recall": 1.0,
-      "f1-score": 0.9523809523809523,
-      "support": 10.0
-    },
-    "accuracy": 0.95,
-    "macro avg": {
-      "precision": 0.9545454545454546,
+      "precision": 1.0,
       "recall": 0.95,
-      "f1-score": 0.949874686716792,
-      "support": 40.0
+      "f1-score": 0.9743589743589743,
+      "support": 20.0
+    },
+    "accuracy": 0.975,
+    "macro avg": {
+      "precision": 0.9761904761904762,
+      "recall": 0.9750000000000001,
+      "f1-score": 0.9749843652282677,
+      "support": 80.0
     },
     "weighted avg": {
-      "precision": 0.9545454545454545,
-      "recall": 0.95,
-      "f1-score": 0.949874686716792,
-      "support": 40.0
+      "precision": 0.9761904761904763,
+      "recall": 0.975,
+      "f1-score": 0.9749843652282676,
+      "support": 80.0
     }
   },
-  "note": "Internal 20% held-out results on an AI-assisted synthetic dataset, not an external benchmark."
+  "note": "Internal synthetic holdout, including previously reported original test; not an independent benchmark."
 }

@@ -1,4 +1,6 @@
-# Compatible with Python 3.10+; recreate model files if scikit-learn version changes.
-scikit-learn>=1.5,<1.9
+# For Python 3.13/3.14, tested here on 3.13 with sklearn 1.8.0.
+scikit-learn==1.8.0; python_version < "3.15"
+# Published CPython 3.15 wheels; installation must be verified locally.
+scikit-learn==1.9.1; python_version >= "3.15" and python_version < "3.16"
 joblib>=1.4,<2
 pytest>=8,<10

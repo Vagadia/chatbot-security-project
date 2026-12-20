@@ -14,6 +14,7 @@ from decision import make_decision
 from explain import explain_message
 from output_guard import check_reply
 from chatbot import generate_reply, CANARY
+from code_guard import apply_code_guard
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -103,6 +104,7 @@ def run_security_check(message):
         raise RuntimeError("model unavailable")
     prediction = classify_message(message, MODEL)
     result = make_decision(prediction)
+    result = apply_code_guard(message, result)
     return result["label"], result["risk_score"] / 100.0, result["decision"], result.get("reason", "")
 
 def process_message(payload):

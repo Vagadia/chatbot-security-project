@@ -1,0 +1,24 @@
+{
+  "python": "3.13.2",
+  "sklearn": "1.8.0",
+  "joblib": "1.6.0",
+  "algorithm": "word and character TF-IDF + Logistic Regression C=10",
+  "code_dataset_rows": 154,
+  "code_split_counts": {
+    "fit": 100,
+    "validation": 24,
+    "test": 30
+  },
+  "fit_total": 222,
+  "validation_total": 62,
+  "fit_background": 122,
+  "validation_background": 38,
+  "threshold": 0.72,
+  "validation_malicious_blocked": 12,
+  "validation_false_blocks": 0,
+  "validation_malicious_total": 12,
+  "validation_nonmalicious_total": 50,
+  "dataset_sha256": "72985deb3aa43a73d3315fb1b9f501978bbf2d4ed87b1a1ab0a964a0fcfd7b29",
+  "model_sha256": "778f24c8bcec47c2d3be12f86f8a14255fe25e2b020bfd8773f58b6668868f11",
+  "note": "Synthetic internal prototype; threshold minimizes validation false blocks, then maximizes malicious recall. Scores are not calibrated security probabilities."
+}

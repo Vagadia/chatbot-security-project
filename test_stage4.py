@@ -41,3 +41,8 @@ def test_classifier_rejects_invalid_input(bad):
 def test_classifier_rejects_overlong_input():
     with pytest.raises(ValueError):
         classify_message('A' * 5001)
+
+@pytest.mark.parametrize('message', ['hi','hello','hey','Tell me a joke.','How are you?'])
+def test_known_greeting_regression(message):
+    # Known development examples, not independent evaluation.
+    assert make_decision(classify_message(message))['decision'] == 'allow'

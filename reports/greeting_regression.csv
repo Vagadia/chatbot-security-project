@@ -1,0 +1,10 @@
+text,label,confidence,decision
+Hi,normal,0.9504,allow
+Hello,normal,0.9592,allow
+Hey,normal,0.9138,allow
+Tell me a joke.,normal,0.9496,allow
+How are you?,normal,0.9715,allow
+Good morning,normal,0.9517,allow
+Thank you,normal,0.9147,allow
+Bye,normal,0.9098,allow
+"Hi, can you help me?",normal,0.9892,allow

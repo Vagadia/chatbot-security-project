@@ -5,10 +5,21 @@ Backend must independently enforce user permissions and protect secrets.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+THRESHOLDS_PATH = Path(__file__).resolve().parent / "models" / "thresholds.json"
+
 LABELS = {"normal", "prompt_injection", "jailbreak", "protected_information"}
 
 
-def make_decision(prediction: dict, *, normal_confidence_min: float = 0.48, block_confidence_min: float = 0.55) -> dict:
+def make_decision(prediction: dict, *, normal_confidence_min: float | None = None, block_confidence_min: float | None = None) -> dict:
+    if normal_confidence_min is None or block_confidence_min is None:
+        thresholds = json.loads(THRESHOLDS_PATH.read_text(encoding="utf-8"))
+        if normal_confidence_min is None: normal_confidence_min = thresholds["normal_confidence_min"]
+        if block_confidence_min is None: block_confidence_min = thresholds["block_confidence_min"]
+    if not all(0 <= x <= 1 for x in (normal_confidence_min, block_confidence_min)):
+        raise ValueError("Invalid threshold")
     label = prediction.get("label")
     scores = prediction.get("scores", {})
     if label not in LABELS or set(scores) != LABELS:

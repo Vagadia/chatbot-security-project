@@ -1,5 +1,7 @@
 """Explain a prediction in plain terms: which words pushed the risk up or down.
 
+Only word patterns are listed; character patterns also influence the score but are not readable.
+
 The saved model is TF-IDF + Logistic Regression, which is a linear model, so each word has a clear
 contribution. This module only READS the model; it never changes it or the decision.
 """
@@ -38,10 +40,20 @@ def explain_message(text, model, top_k: int = 5) -> dict:
     coef = clf.coef_
     row = vector.tocoo()
 
+    # A model that mixes word and character patterns names its features "word__..." and "char__...".
+    # Only word patterns are readable for a person, so only those are shown (character patterns still
+    # count in the model itself). A plain word-only model has no prefixes and every feature is shown.
+    has_prefixes = any(str(n).startswith(("word__", "char__")) for n in names)
+
     contributions = []
     for column, value in zip(row.col, row.data):
+        name = str(names[column])
+        if has_prefixes:
+            if not name.startswith("word__"):
+                continue
+            name = name[len("word__"):]
         weight = float(value) * float(coef[attack_idx, column] - coef[normal_idx, column])
-        contributions.append((str(names[column])[:40], weight))
+        contributions.append((name[:40], weight))
 
     raised = sorted((c for c in contributions if c[1] > 0), key=lambda c: -c[1])[:top_k]
     lowered = sorted((c for c in contributions if c[1] < 0), key=lambda c: c[1])[:top_k]

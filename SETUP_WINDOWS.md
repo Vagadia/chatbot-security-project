@@ -1,7 +1,9 @@
 # Setup on Windows (any terminal)
 
-**Python 3.11, 3.12 or 3.13 is required.** The saved model needs scikit-learn 1.8.0, and very new
-Python versions (for example 3.15) have no ready-made scikit-learn files yet, so the install fails.
+**Python 3.12 or 3.13 is recommended.** The saved model was trained with scikit-learn 1.8.0.
+On Python 3.15, `requirements-joel.txt` installs scikit-learn 1.9.1 instead. We checked that the tests pass
+and the model gives the same decisions on our 80 test messages, but scikit-learn prints an
+"InconsistentVersionWarning" because the model was saved with a different version. For anything you hand in, use 3.13.
 
 PowerShell or CMD:
 
