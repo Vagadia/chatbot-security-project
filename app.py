@@ -19,6 +19,11 @@ from code_guard import apply_code_guard, apply_baseline_guard
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
+if os.environ.get("TRUST_PROXY", "") == "1":
+    # Behind one HTTPS reverse proxy: take the client address from X-Forwarded-For, so the
+    # per-address rate limit sees real callers. Never set this without a proxy in front.
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 with app.app_context():
     init_db()

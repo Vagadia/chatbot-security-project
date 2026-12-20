@@ -95,6 +95,16 @@ user message
 - The rate limit (`RATE_LIMIT_PER_MINUTE`, default 60) counts each company separately; calls without a
   valid key are counted per address.
 
+## Running in production
+
+- `python -m waitress --listen=0.0.0.0:8000 --threads=8 app:app` runs the guard on a production server
+  (Windows or Linux). Keep one process: the rate limit is held in memory.
+- Or build the image: `docker build -t chatbot-guard .` then
+  `docker run -p 8000:8000 -v guard-data:/data -e ADMIN_PASSWORD=... chatbot-guard`.
+  The image runs in production mode (`REQUIRE_API_KEY=1`) as a non-root user, with the database in `/data`.
+- Put an HTTPS reverse proxy (for example Caddy or nginx) in front and set `TRUST_PROXY=1`, so the rate limit
+  sees each caller's real address. `DATABASE_PATH` chooses where the SQLite file lives.
+
 ## Research basis
 
 - OWASP LLM01:2025: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
