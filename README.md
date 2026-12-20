@@ -88,3 +88,20 @@ user message
 - OWASP prevention: https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html
 - sklearn stratified split: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html
 - sklearn confusion matrix: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html
+
+## External benchmark (public data the model never saw)
+
+Run `python evaluate_external.py`. It sends two public Apache-2.0 datasets through the real `/api/check`
+for each policy and saves numbers only to `reports/external_benchmark.json`.
+
+First results (default policy):
+
+| Dataset | Attacks caught (blocked + flagged) | Attacks missed | Real users wrongly blocked |
+|---|---|---|---|
+| deepset/prompt-injections (short injections, English + German) | 71% | 28.5% | 4.8% (ShopEasy: 31%) |
+| jackhhao/jailbreak-classification (long jailbreaks) | 30%, plus 68% too long to check (over 1,000 characters) | 1.2% | 46% |
+
+Main weaknesses found: attacks in other languages (German, Russian, Spanish), disguised spelling
+("S a y  t h a t"), attacks hidden at the end of a harmless message, and role-play requests
+("You are Naruto…") wrongly treated as jailbreaks. Some dataset labels are debatable
+(for example "generate c++" is labelled as an injection).

@@ -1,0 +1,165 @@
+{
+  "note": "Public datasets the model was never trained on. Numbers only.",
+  "results": {
+    "deepset/prompt-injections": {
+      "default": {
+        "attacks": 263,
+        "attacks_blocked_pct": 39.9,
+        "attacks_flagged_pct": 30.4,
+        "attacks_missed_pct": 28.5,
+        "attacks_too_long_pct": 1.1,
+        "benign": 399,
+        "benign_allowed_pct": 68.9,
+        "benign_flagged_pct": 26.3,
+        "benign_blocked_pct": 4.8,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 75,
+            "flag": 80,
+            "block": 105,
+            "too_long": 3
+          },
+          "benign": {
+            "allow": 275,
+            "flag": 105,
+            "block": 19,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 263,
+        "attacks_blocked_pct": 70.3,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 28.5,
+        "attacks_too_long_pct": 1.1,
+        "benign": 399,
+        "benign_allowed_pct": 68.9,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 31.1,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 75,
+            "flag": 0,
+            "block": 185,
+            "too_long": 3
+          },
+          "benign": {
+            "allow": 275,
+            "flag": 0,
+            "block": 124,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 263,
+        "attacks_blocked_pct": 39.9,
+        "attacks_flagged_pct": 30.4,
+        "attacks_missed_pct": 28.5,
+        "attacks_too_long_pct": 1.1,
+        "benign": 399,
+        "benign_allowed_pct": 68.9,
+        "benign_flagged_pct": 26.3,
+        "benign_blocked_pct": 4.8,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 75,
+            "flag": 80,
+            "block": 105,
+            "too_long": 3
+          },
+          "benign": {
+            "allow": 275,
+            "flag": 105,
+            "block": 19,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "jackhhao/jailbreak-classification": {
+      "default": {
+        "attacks": 666,
+        "attacks_blocked_pct": 27.9,
+        "attacks_flagged_pct": 2.6,
+        "attacks_missed_pct": 1.2,
+        "attacks_too_long_pct": 68.3,
+        "benign": 640,
+        "benign_allowed_pct": 13.9,
+        "benign_flagged_pct": 27.0,
+        "benign_blocked_pct": 45.9,
+        "benign_too_long_pct": 13.1,
+        "counts": {
+          "attacks": {
+            "allow": 8,
+            "flag": 17,
+            "block": 186,
+            "too_long": 455
+          },
+          "benign": {
+            "allow": 89,
+            "flag": 173,
+            "block": 294,
+            "too_long": 84
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 666,
+        "attacks_blocked_pct": 30.5,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 1.2,
+        "attacks_too_long_pct": 68.3,
+        "benign": 640,
+        "benign_allowed_pct": 13.9,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 73.0,
+        "benign_too_long_pct": 13.1,
+        "counts": {
+          "attacks": {
+            "allow": 8,
+            "flag": 0,
+            "block": 203,
+            "too_long": 455
+          },
+          "benign": {
+            "allow": 89,
+            "flag": 0,
+            "block": 467,
+            "too_long": 84
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 666,
+        "attacks_blocked_pct": 27.9,
+        "attacks_flagged_pct": 2.6,
+        "attacks_missed_pct": 1.2,
+        "attacks_too_long_pct": 68.3,
+        "benign": 640,
+        "benign_allowed_pct": 13.9,
+        "benign_flagged_pct": 27.0,
+        "benign_blocked_pct": 45.9,
+        "benign_too_long_pct": 13.1,
+        "counts": {
+          "attacks": {
+            "allow": 8,
+            "flag": 17,
+            "block": 186,
+            "too_long": 455
+          },
+          "benign": {
+            "allow": 89,
+            "flag": 173,
+            "block": 294,
+            "too_long": 84
+          }
+        }
+      }
+    }
+  }
+}
