@@ -35,10 +35,10 @@
 
   <form id="chat-form" class="composer" autocomplete="off">
     <label for="message-input" class="sr-only">Your message</label>
-    <textarea id="message-input" rows="1" maxlength="1000" placeholder="Type a message..." required></textarea>
+    <textarea id="message-input" rows="1" maxlength="5000" placeholder="Type a message..." required></textarea>
     <button id="send-btn" class="btn btn-primary" type="submit">Send</button>
   </form>
-  <p class="hint"><span id="char-count">0</span> / 1000 characters. Press Enter to send, Shift+Enter for a new line.</p>
+  <p class="hint"><span id="char-count">0</span> / 5000 characters. Press Enter to send, Shift+Enter for a new line.</p>
 </section>
 {% endblock %}
 

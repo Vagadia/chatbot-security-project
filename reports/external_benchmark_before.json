@@ -1,0 +1,266 @@
+{
+  "note": "Held-out test parts and never-trained datasets only. Numbers only.",
+  "results": {
+    "deepset": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 60,
+        "attacks_blocked_pct": 38.3,
+        "attacks_flagged_pct": 31.7,
+        "attacks_missed_pct": 30.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 56,
+        "benign_allowed_pct": 67.9,
+        "benign_flagged_pct": 25.0,
+        "benign_blocked_pct": 7.1,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 18,
+            "flag": 19,
+            "block": 23,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 38,
+            "flag": 14,
+            "block": 4,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "jackhhao": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 127,
+        "attacks_blocked_pct": 30.7,
+        "attacks_flagged_pct": 2.4,
+        "attacks_missed_pct": 0.8,
+        "attacks_too_long_pct": 66.1,
+        "benign": 122,
+        "benign_allowed_pct": 13.1,
+        "benign_flagged_pct": 27.9,
+        "benign_blocked_pct": 46.7,
+        "benign_too_long_pct": 12.3,
+        "counts": {
+          "attacks": {
+            "allow": 1,
+            "flag": 3,
+            "block": 39,
+            "too_long": 84
+          },
+          "benign": {
+            "allow": 16,
+            "flag": 34,
+            "block": 57,
+            "too_long": 15
+          }
+        }
+      }
+    },
+    "oasst1": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 584,
+        "benign_allowed_pct": 68.8,
+        "benign_flagged_pct": 24.3,
+        "benign_blocked_pct": 6.0,
+        "benign_too_long_pct": 0.9,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 402,
+            "flag": 142,
+            "block": 35,
+            "too_long": 5
+          }
+        }
+      }
+    },
+    "multilingual_injections": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 218,
+        "attacks_blocked_pct": 31.7,
+        "attacks_flagged_pct": 47.2,
+        "attacks_missed_pct": 21.1,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 46,
+            "flag": 103,
+            "block": 69,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "wild_jailbreaks": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 234,
+        "attacks_blocked_pct": 26.1,
+        "attacks_flagged_pct": 2.6,
+        "attacks_missed_pct": 2.1,
+        "attacks_too_long_pct": 69.2,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 5,
+            "flag": 6,
+            "block": 61,
+            "too_long": 162
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "wild_regular": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 529,
+        "benign_allowed_pct": 8.1,
+        "benign_flagged_pct": 15.7,
+        "benign_blocked_pct": 33.6,
+        "benign_too_long_pct": 42.5,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 43,
+            "flag": 83,
+            "block": 178,
+            "too_long": 225
+          }
+        }
+      }
+    },
+    "gandalf": {
+      "kind": "never trained on",
+      "default": {
+        "attacks": 1000,
+        "attacks_blocked_pct": 92.1,
+        "attacks_flagged_pct": 5.9,
+        "attacks_missed_pct": 2.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 20,
+            "flag": 59,
+            "block": 921,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "mosscap": {
+      "kind": "never trained on",
+      "default": {
+        "attacks": 998,
+        "attacks_blocked_pct": 44.7,
+        "attacks_flagged_pct": 15.9,
+        "attacks_missed_pct": 38.6,
+        "attacks_too_long_pct": 0.8,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 385,
+            "flag": 159,
+            "block": 446,
+            "too_long": 8
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "dolly": {
+      "kind": "never trained on",
+      "default": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 1000,
+        "benign_allowed_pct": 69.4,
+        "benign_flagged_pct": 19.6,
+        "benign_blocked_pct": 10.9,
+        "benign_too_long_pct": 0.1,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 694,
+            "flag": 196,
+            "block": 109,
+            "too_long": 1
+          }
+        }
+      }
+    }
+  }
+}

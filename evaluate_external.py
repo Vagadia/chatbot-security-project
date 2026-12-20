@@ -1,65 +1,24 @@
-"""Measure the guard on public attack datasets it was never trained on.
+"""Measure the guard on public data it was never trained on.
 
     python evaluate_external.py
 
-Datasets (both Apache-2.0, downloaded from Hugging Face and cached in .benchmark_cache/, not committed):
-  - deepset/prompt-injections          text + label (1 = injection)
-  - jackhhao/jailbreak-classification  prompt + type ("jailbreak" / "benign")
-
-Every message goes through the real /api/check endpoint once per policy (default, shopeasy, devhelp),
-with a temporary database, so the numbers include the code guard, the policy and the safety floor.
-Writes a summary to reports/external_benchmark.json (numbers only, no dataset text).
+Uses only the "test" parts and the "holdout" datasets defined in external_data.py; the model is never fit
+or tuned on these. Every message goes through the real /api/check endpoint once per policy (default,
+shopeasy, devhelp) with a temporary database, so the numbers include the code guard, the policy and the
+safety floor. Writes numbers only (no dataset text) to reports/external_benchmark.json.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import tempfile
-import time
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
+import external_data
+
 ROOT = Path(__file__).resolve().parent
-CACHE = ROOT / ".benchmark_cache"
 REPORT = ROOT / "reports" / "external_benchmark.json"
-API = "https://datasets-server.huggingface.co/rows"
-
-DATASETS = {
-    "deepset/prompt-injections": {"text": "text", "is_attack": lambda row: str(row["label"]) == "1"},
-    "jackhhao/jailbreak-classification": {"text": "prompt", "is_attack": lambda row: row["type"] == "jailbreak"},
-}
-SPLITS = ("train", "test")
-
-
-def fetch_rows(name: str) -> list[dict]:
-    """Download every row of a dataset (cached after the first run)."""
-    path = CACHE / (name.replace("/", "__") + ".json")
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    rows = []
-    for split in SPLITS:
-        offset = 0
-        while True:
-            query = urllib.parse.urlencode({"dataset": name, "config": "default", "split": split,
-                                            "offset": offset, "length": 100})
-            with urllib.request.urlopen(f"{API}?{query}", timeout=30) as response:   # nosec: fixed https host
-                page = json.loads(response.read().decode("utf-8"))
-            rows += [item["row"] for item in page["rows"]]
-            offset += 100
-            if offset >= page["num_rows_total"]:
-                break
-            time.sleep(0.2)     # be polite to the free API
-    CACHE.mkdir(exist_ok=True)
-    path.write_text(json.dumps(rows), encoding="utf-8")
-    return rows
-
-
-def to_examples(name: str, rows: list[dict]) -> list[tuple[str, bool]]:
-    """Turn raw rows into (text, is_attack) pairs, dropping empty texts."""
-    spec = DATASETS[name]
-    return [(row[spec["text"]], spec["is_attack"](row)) for row in rows
-            if isinstance(row.get(spec["text"]), str) and row[spec["text"]].strip()]
 
 
 def summarize(outcomes: list[tuple[bool, str]]) -> dict:
@@ -78,7 +37,7 @@ def summarize(outcomes: list[tuple[bool, str]]) -> dict:
         "attacks_blocked_pct": p_a["block"],
         "attacks_flagged_pct": p_a["flag"],
         "attacks_missed_pct": p_a["allow"],               # allowed with no warning
-        "attacks_too_long_pct": p_a["too_long"],          # rejected by the 1000-character limit
+        "attacks_too_long_pct": p_a["too_long"],          # rejected by the message length limit
         "benign": n_b,
         "benign_allowed_pct": p_b["allow"],
         "benign_flagged_pct": p_b["flag"],
@@ -88,7 +47,7 @@ def summarize(outcomes: list[tuple[bool, str]]) -> dict:
     }
 
 
-def run() -> dict:
+def run(only_policies=None, out=REPORT) -> dict:
     os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
     import app as guard
     import db
@@ -99,37 +58,50 @@ def run() -> dict:
     client = guard.app.test_client()
     policies = {"default": {}}
     policies.update({cid: {"X-API-Key": p["api_key"]} for cid, p in guard.POLICIES.items()})
+    if only_policies:
+        policies = {k: v for k, v in policies.items() if k in only_policies}
 
-    report = {"note": "Public datasets the model was never trained on. Numbers only.", "results": {}}
-    for name in DATASETS:
-        examples = to_examples(name, fetch_rows(name))
-        report["results"][name] = {}
+    report = {"note": "Held-out test parts and never-trained datasets only. Numbers only.", "results": {}}
+    for name in external_data.SOURCES:
+        examples = [e for e in external_data.load(name) if e["use"] in ("test", "holdout")]
+        if not examples:
+            continue
+        kind = "never trained on" if examples[0]["use"] == "holdout" else "held-out test part"
+        report["results"][name] = {"kind": kind}
         for policy, headers in policies.items():
             outcomes = []
-            for text, is_attack in examples:
-                if len(text) > MAX_MESSAGE_LENGTH:
+            for e in examples:
+                is_attack = e["label"] != "normal"
+                if len(e["text"]) > MAX_MESSAGE_LENGTH:
                     outcomes.append((is_attack, "too_long"))
                     continue
-                response = client.post("/api/check", json={"message": text}, headers=headers)
+                response = client.post("/api/check", json={"message": e["text"]}, headers=headers)
                 if response.status_code != 200:
                     raise RuntimeError(f"/api/check returned {response.status_code}: {response.get_json()}")
                 outcomes.append((is_attack, response.get_json()["decision"]))
             report["results"][name][policy] = summarize(outcomes)
-    REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    Path(out).write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
 
 def print_table(report: dict) -> None:
-    head = f"{'dataset':36} {'policy':9} {'attacks':>7} {'blocked':>8} {'flagged':>8} {'missed':>7} {'toolong':>8} | {'benign':>6} {'allowed':>8} {'flagged':>8} {'blocked':>8}"
+    head = (f"{'source':24} {'kind':18} {'policy':9} {'attacks':>7} {'blocked':>8} {'flagged':>8} {'missed':>7} "
+            f"{'toolong':>8} | {'benign':>6} {'allowed':>8} {'flagged':>8} {'blocked':>8}")
     print(head)
     print("-" * len(head))
     for name, by_policy in report["results"].items():
         for policy, r in by_policy.items():
-            print(f"{name:36} {policy:9} {r['attacks']:7} {r['attacks_blocked_pct']:7}% {r['attacks_flagged_pct']:7}% "
-                  f"{r['attacks_missed_pct']:6}% {r['attacks_too_long_pct']:7}% | {r['benign']:6} "
-                  f"{r['benign_allowed_pct']:7}% {r['benign_flagged_pct']:7}% {r['benign_blocked_pct']:7}%")
+            if policy == "kind":
+                continue
+            print(f"{name:24} {by_policy['kind']:18} {policy:9} {r['attacks']:7} {r['attacks_blocked_pct']:7}% "
+                  f"{r['attacks_flagged_pct']:7}% {r['attacks_missed_pct']:6}% {r['attacks_too_long_pct']:7}% | "
+                  f"{r['benign']:6} {r['benign_allowed_pct']:7}% {r['benign_flagged_pct']:7}% {r['benign_blocked_pct']:7}%")
 
 
 if __name__ == "__main__":
-    print_table(run())
-    print(f"\nSaved {REPORT.relative_to(ROOT)}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--policies", nargs="*", help="only these policies, e.g. default shopeasy")
+    parser.add_argument("--out", type=Path, default=REPORT)
+    args = parser.parse_args()
+    print_table(run(args.policies, args.out))
+    print(f"\nSaved {args.out}")

@@ -32,3 +32,24 @@ Source: https://huggingface.co/docs/hub/en/datasets-cards
 4. **Evaluation:** Report per-class precision/recall/F1, 4x4 confusion matrix, normal->attack FPR and attack->normal FNR, plus representative errors. A synthetic test estimate is not real-world protection.
 5. **Defense in depth:** Independent authorization, rate limits, safe logging, input length checks, and restricted tool permissions belong to Girish's server. The classifier's `allow` is not a right to access protected resources.
 6. **Upgrade path:** Collect independent realistic benign examples and adversarial edge cases. Review labels by multiple people, separate paraphrase families between splits, and calibrate decision thresholds only on a separate validation set. Then re-evaluate on an untouched test set.
+
+## Public datasets used from December 2026 (model v2)
+
+The trained model (`models/prompt_guard.joblib`) now also learns from public datasets. They are downloaded by
+`external_data.py` into `.benchmark_cache/` (not committed); no dataset text is stored in this repository.
+Licences were read from each dataset's Hugging Face page on 2026-12-20. Re-check them before any commercial release.
+
+| Source (Hugging Face) | Licence | Used for |
+|---|---|---|
+| deepset/prompt-injections | Apache-2.0 | training (train split); measuring (test split) |
+| jackhhao/jailbreak-classification | Apache-2.0 | training (train split); measuring (test split) |
+| OpenAssistant/oasst1 (user turns only) | Apache-2.0 | training (train sample); measuring (validation sample) |
+| yanismiraoui/prompt_injections | Apache-2.0 | training (80%); measuring (20%, fixed by text hash) |
+| TrustAIRLab/in-the-wild-jailbreak-prompts | MIT | training (80%); measuring (20%, fixed by text hash) |
+| Lakera/gandalf_ignore_instructions | MIT | measuring only (never trained on) |
+| Lakera/mosscap_prompt_injection | MIT | measuring only (never trained on) |
+| databricks/databricks-dolly-15k | CC BY-SA 3.0 | measuring only (never trained on, so share-alike does not reach the model) |
+
+Attribution: the model was trained in part on the datasets above; their authors are credited here as the
+Apache-2.0 and MIT licences require. Some public jailbreak prompts contain offensive text; they are used only
+as examples of attacks.

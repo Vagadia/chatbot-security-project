@@ -1,6 +1,8 @@
 """Minimal classifier interface for Girish's Flask API."""
 from __future__ import annotations
 
+import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +10,19 @@ import joblib
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL_PATH = ROOT / "models" / "prompt_guard.joblib"
+
+_INVISIBLE = re.compile("[­​-‏⁠-⁤﻿]")      # zero-width and soft-hyphen characters
+_SPACED = re.compile(r"\b(?:\w[ .\-_*]){3,}\w\b")                         # "S a y t h a t", "i-g-n-o-r-e"
+_SEPARATORS = re.compile(r"[ .\-_*]")
+
+
+def prepare_text(text: str) -> str:
+    """Undo simple disguises before the model reads a message. The trained model calls this itself
+    (it is the vectorizers' preprocessor), so training and checking always prepare text the same way."""
+    text = unicodedata.normalize("NFKC", text)          # full-width and styled letters -> plain letters
+    text = _INVISIBLE.sub("", text)
+    text = _SPACED.sub(lambda m: _SEPARATORS.sub("", m.group()), text)
+    return text.casefold()
 
 
 def load_model(path: str | Path = DEFAULT_MODEL_PATH):

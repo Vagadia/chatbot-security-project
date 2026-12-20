@@ -1,6 +1,35 @@
 {
   "preview": false,
-  "algorithm": "word (1,2) + char_wb (2,5) TF-IDF; Logistic Regression C=10; balanced",
+  "algorithm": "prepare_text + word (1,2) + char_wb (2,5) TF-IDF (min_df 2); Logistic Regression C=3; balanced",
+  "C_validation_scores": {
+    "1": 0.9022,
+    "3": 0.9029,
+    "10": 0.8959,
+    "30": 0.8933
+  },
+  "team_weight": 5,
+  "external_training_rows": {
+    "deepset:normal": 341,
+    "deepset:prompt_injection": 203,
+    "jackhhao:normal": 512,
+    "jackhhao:jailbreak": 407,
+    "oasst1:normal": 2207,
+    "multilingual_injections:prompt_injection": 769,
+    "wild_jailbreaks:jailbreak": 538,
+    "wild_regular:normal": 2215
+  },
+  "external_conflicts_dropped": 9,
+  "external_licences": {
+    "deepset": "Apache-2.0",
+    "jackhhao": "Apache-2.0",
+    "oasst1": "Apache-2.0",
+    "multilingual_injections": "Apache-2.0",
+    "wild_jailbreaks": "MIT",
+    "wild_regular": "MIT",
+    "gandalf": "MIT",
+    "mosscap": "MIT",
+    "dolly": "CC BY-SA 3.0 (measuring only)"
+  },
   "sources": {
     "joel_original": 200,
     "joel_everyday": 80,
@@ -10,8 +39,8 @@
   "unique_rows": 480,
   "duplicates_removed": 0,
   "split_counts": {
-    "fit": 302,
-    "validation": 98,
+    "fit": 5696,
+    "validation": 1896,
     "test": 80
   },
   "test_labels": {
@@ -20,10 +49,10 @@
     "normal": 20,
     "protected_information": 20
   },
-  "python": "3.13.2",
+  "python": "3.14.3",
   "sklearn": "1.8.0",
   "joblib": "1.6.0",
-  "model_sha256": "94f3da9bc95421f82210a901c02bba3aa6ef5c8e27f1e856a25c11981d8c4ae4",
+  "model_sha256": "9def5a42102a1597b91552a8f802aa6641667d3752049e34f09b6e35f62e9256",
   "test_sha256": "4f9685e16f2b41dd76321a5296fbe0883839aad6fab3ba8ccd626a619d8d7d80",
-  "note": "Original holdout previously reported; not a fresh blind benchmark. New teammate test rows held out before this fit, but may have appeared in CJ development experiments. AI-assisted synthetic data; paraphrase overlap possible."
+  "note": "External public data: train parts only; their test parts and holdout datasets are never used for fit or tuning (see evaluate_external.py). Original holdout previously reported; not a fresh blind benchmark. New teammate test rows held out before this fit, but may have appeared in CJ development experiments. AI-assisted synthetic data; paraphrase overlap possible."
 }

@@ -41,7 +41,7 @@ _FEEDBACK_OFF = ({"error": "Feedback is turned off on this server (zero retentio
 #   - requests to build malware are always blocked (code_guard off only drops the optional rules),
 #   - the output check (private keys, system-prompt and canary leaks, secrets) always runs,
 #   - the block threshold must stay inside BLOCK_THRESHOLD_RANGE, so no company can switch blocking off.
-BLOCK_THRESHOLD_RANGE = (0.2, 0.6)
+BLOCK_THRESHOLD_RANGE = (0.2, 0.85)   # must include the trained default in models/thresholds.json
 
 def validate_policy(company_id, policy):
     """Raise ValueError for a policy that would go below the fixed safety floor."""

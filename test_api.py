@@ -1,4 +1,5 @@
 import app as app_module
+from config import MAX_MESSAGE_LENGTH
 
 def setup_function():
     app_module.app.config["TESTING"] = True
@@ -21,7 +22,7 @@ def test_missing_message_rejected():
 
 def test_overlong_message_rejected():
     client = app_module.app.test_client()
-    response = client.post("/api/check", json={"message": "x" * 1001})
+    response = client.post("/api/check", json={"message": "x" * (MAX_MESSAGE_LENGTH + 1)})
     assert response.status_code == 400
 
 def test_non_string_message_rejected():

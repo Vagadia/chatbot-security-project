@@ -1,5 +1,5 @@
 actual\predicted,normal,prompt_injection,jailbreak,protected_information
 normal,20,0,0,0
-prompt_injection,0,19,1,0
-jailbreak,0,0,20,0
+prompt_injection,1,19,0,0
+jailbreak,3,2,15,0
 protected_information,1,0,0,19

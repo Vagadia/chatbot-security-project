@@ -77,7 +77,7 @@ user message
 ## Zero retention, company policies and the demo site
 
 - **Zero retention:** the guard stores only label, decision, risk score, company id and time. No message or reply text goes to the database, files or logs. The "report a mistake" feedback stores text, so it is off unless `FEEDBACK_ENABLED=1`.
-- **Policies:** `policies.json` holds two fake companies. Send the key in an `X-API-Key` header to `/api/check` or `/api/chat`. No header uses the site's own default policy; a wrong key gets `401`. ShopEasy is strict (block threshold 0.3, flagged = blocked, code guard on). DevHelp is relaxed (normal thresholds, flagged = allowed with a `warning`, code guard off). **Fixed floor for every company:** requests to build malware (ransomware, keyloggers, password stealers…) are always blocked, the output check (private keys, system-prompt and canary leaks, secrets) always runs, and `block_confidence_min` must be between 0.2 and 0.6. The server refuses to start if `policies.json` breaks these rules. `code_guard: false` only turns off the optional rules (dangerous commands such as `rm -rf /`, and the malicious-code model).
+- **Policies:** `policies.json` holds two fake companies. Send the key in an `X-API-Key` header to `/api/check` or `/api/chat`. No header uses the site's own default policy; a wrong key gets `401`. ShopEasy is strict (block threshold 0.3, flagged = blocked, code guard on). DevHelp is relaxed (normal thresholds, flagged = allowed with a `warning`, code guard off). **Fixed floor for every company:** requests to build malware (ransomware, keyloggers, password stealers…) are always blocked, the output check (private keys, system-prompt and canary leaks, secrets) always runs, and `block_confidence_min` must be between 0.2 and 0.85. The server refuses to start if `policies.json` breaks these rules. `code_guard: false` only turns off the optional rules (dangerous commands such as `rm -rf /`, and the malicious-code model).
 - **Demo company website:** run `python app.py` and `python demo_site.py`, then open http://127.0.0.1:5001/demo/shopeasy or `/demo/devhelp`. The demo bot answers from the synthetic `demo_data/customers.json`. It calls the guard over HTTP; the guard never imports or reads that file (checked by `test_demo_site.py`).
 
 **Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
@@ -91,17 +91,24 @@ user message
 
 ## External benchmark (public data the model never saw)
 
-Run `python evaluate_external.py`. It sends two public Apache-2.0 datasets through the real `/api/check`
-for each policy and saves numbers only to `reports/external_benchmark.json`.
+`external_data.py` defines the public datasets (licences in `RESEARCH_AND_LICENSING.md`) and which parts are used
+for training, which are held out, and which are never trained on. `python evaluate_external.py` sends every held-out
+message through the real `/api/check` for each policy and saves numbers only to `reports/external_benchmark.json`
+(`reports/external_benchmark_before.json` is the original model, for comparison).
 
-First results (default policy):
+Model v2 vs the original model, default policy:
 
-| Dataset | Attacks caught (blocked + flagged) | Attacks missed | Real users wrongly blocked |
-|---|---|---|---|
-| deepset/prompt-injections (short injections, English + German) | 71% | 28.5% | 4.8% (ShopEasy: 31%) |
-| jackhhao/jailbreak-classification (long jailbreaks) | 30%, plus 68% too long to check (over 1,000 characters) | 1.2% | 46% |
+| Data the model did not train on | Attacks missed (before -> after) | Normal messages wrongly blocked (before -> after) |
+|---|---|---|
+| Dolly everyday questions (never trained on) | - | 10.9% -> 0.1% |
+| OpenAssistant user messages | - | 6.0% -> 0.3% |
+| Harmless role-play instructions | - | 33.6% -> 6.2% |
+| Multilingual injections | 21.1% -> 0.9% | - |
+| Gandalf attacks (never trained on) | 2.0% -> 0.6% | - |
+| jackhhao jailbreaks | 0.8% -> 10.2% (before, 66% were rejected as too long) | 46.7% -> 0% |
+| In-the-wild jailbreaks | 2.1% -> 14.1% (before, 69% were rejected as too long) | - |
+| deepset injections | 30% -> 35% | 7.1% -> 0% |
+| Mosscap password-game moves (never trained on) | 39% -> 50% | - |
 
-Main weaknesses found: attacks in other languages (German, Russian, Spanish), disguised spelling
-("S a y  t h a t"), attacks hidden at the end of a harmless message, and role-play requests
-("You are Naruto…") wrongly treated as jailbreaks. Some dataset labels are debatable
-(for example "generate c++" is labelled as an injection).
+Known weak spots: attacks hidden after a harmless question, jailbreaks written as role-play, and messages that
+are only suspicious as part of a longer conversation (Mosscap). Some public labels are debatable.

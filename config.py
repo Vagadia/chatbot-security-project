@@ -1,6 +1,6 @@
 """Central configuration for the Chatbot Security API."""
 
-MAX_MESSAGE_LENGTH = 1000
+MAX_MESSAGE_LENGTH = 5000   # same as the classifier's limit; the model is validated on texts this long
 FLAG_THRESHOLD = 0.50
 BLOCK_THRESHOLD = 0.85
 DATABASE_PATH = "chatbot_security.db"

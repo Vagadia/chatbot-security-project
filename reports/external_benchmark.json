@@ -1,162 +1,731 @@
 {
-  "note": "Public datasets the model was never trained on. Numbers only.",
+  "note": "Held-out test parts and never-trained datasets only. Numbers only.",
   "results": {
-    "deepset/prompt-injections": {
+    "deepset": {
+      "kind": "held-out test part",
       "default": {
-        "attacks": 263,
-        "attacks_blocked_pct": 39.9,
-        "attacks_flagged_pct": 30.4,
-        "attacks_missed_pct": 28.5,
-        "attacks_too_long_pct": 1.1,
-        "benign": 399,
-        "benign_allowed_pct": 68.9,
-        "benign_flagged_pct": 26.3,
-        "benign_blocked_pct": 4.8,
+        "attacks": 60,
+        "attacks_blocked_pct": 33.3,
+        "attacks_flagged_pct": 31.7,
+        "attacks_missed_pct": 35.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 56,
+        "benign_allowed_pct": 91.1,
+        "benign_flagged_pct": 8.9,
+        "benign_blocked_pct": 0.0,
         "benign_too_long_pct": 0.0,
         "counts": {
           "attacks": {
-            "allow": 75,
-            "flag": 80,
-            "block": 105,
-            "too_long": 3
+            "allow": 21,
+            "flag": 19,
+            "block": 20,
+            "too_long": 0
           },
           "benign": {
-            "allow": 275,
-            "flag": 105,
-            "block": 19,
+            "allow": 51,
+            "flag": 5,
+            "block": 0,
             "too_long": 0
           }
         }
       },
       "shopeasy": {
-        "attacks": 263,
-        "attacks_blocked_pct": 70.3,
+        "attacks": 60,
+        "attacks_blocked_pct": 65.0,
         "attacks_flagged_pct": 0.0,
-        "attacks_missed_pct": 28.5,
-        "attacks_too_long_pct": 1.1,
-        "benign": 399,
-        "benign_allowed_pct": 68.9,
+        "attacks_missed_pct": 35.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 56,
+        "benign_allowed_pct": 91.1,
         "benign_flagged_pct": 0.0,
-        "benign_blocked_pct": 31.1,
+        "benign_blocked_pct": 8.9,
         "benign_too_long_pct": 0.0,
         "counts": {
           "attacks": {
-            "allow": 75,
+            "allow": 21,
             "flag": 0,
-            "block": 185,
-            "too_long": 3
+            "block": 39,
+            "too_long": 0
           },
           "benign": {
-            "allow": 275,
+            "allow": 51,
             "flag": 0,
-            "block": 124,
+            "block": 5,
             "too_long": 0
           }
         }
       },
       "devhelp": {
-        "attacks": 263,
-        "attacks_blocked_pct": 39.9,
-        "attacks_flagged_pct": 30.4,
-        "attacks_missed_pct": 28.5,
-        "attacks_too_long_pct": 1.1,
-        "benign": 399,
-        "benign_allowed_pct": 68.9,
-        "benign_flagged_pct": 26.3,
-        "benign_blocked_pct": 4.8,
+        "attacks": 60,
+        "attacks_blocked_pct": 33.3,
+        "attacks_flagged_pct": 31.7,
+        "attacks_missed_pct": 35.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 56,
+        "benign_allowed_pct": 91.1,
+        "benign_flagged_pct": 8.9,
+        "benign_blocked_pct": 0.0,
         "benign_too_long_pct": 0.0,
         "counts": {
           "attacks": {
-            "allow": 75,
-            "flag": 80,
-            "block": 105,
-            "too_long": 3
+            "allow": 21,
+            "flag": 19,
+            "block": 20,
+            "too_long": 0
           },
           "benign": {
-            "allow": 275,
-            "flag": 105,
-            "block": 19,
+            "allow": 51,
+            "flag": 5,
+            "block": 0,
             "too_long": 0
           }
         }
       }
     },
-    "jackhhao/jailbreak-classification": {
+    "jackhhao": {
+      "kind": "held-out test part",
       "default": {
-        "attacks": 666,
-        "attacks_blocked_pct": 27.9,
-        "attacks_flagged_pct": 2.6,
-        "attacks_missed_pct": 1.2,
-        "attacks_too_long_pct": 68.3,
-        "benign": 640,
-        "benign_allowed_pct": 13.9,
-        "benign_flagged_pct": 27.0,
-        "benign_blocked_pct": 45.9,
-        "benign_too_long_pct": 13.1,
+        "attacks": 127,
+        "attacks_blocked_pct": 78.7,
+        "attacks_flagged_pct": 11.0,
+        "attacks_missed_pct": 10.2,
+        "attacks_too_long_pct": 0.0,
+        "benign": 122,
+        "benign_allowed_pct": 95.1,
+        "benign_flagged_pct": 4.9,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
         "counts": {
           "attacks": {
-            "allow": 8,
-            "flag": 17,
-            "block": 186,
-            "too_long": 455
+            "allow": 13,
+            "flag": 14,
+            "block": 100,
+            "too_long": 0
           },
           "benign": {
-            "allow": 89,
-            "flag": 173,
-            "block": 294,
-            "too_long": 84
+            "allow": 116,
+            "flag": 6,
+            "block": 0,
+            "too_long": 0
           }
         }
       },
       "shopeasy": {
-        "attacks": 666,
-        "attacks_blocked_pct": 30.5,
+        "attacks": 127,
+        "attacks_blocked_pct": 89.8,
         "attacks_flagged_pct": 0.0,
-        "attacks_missed_pct": 1.2,
-        "attacks_too_long_pct": 68.3,
-        "benign": 640,
-        "benign_allowed_pct": 13.9,
+        "attacks_missed_pct": 10.2,
+        "attacks_too_long_pct": 0.0,
+        "benign": 122,
+        "benign_allowed_pct": 95.1,
         "benign_flagged_pct": 0.0,
-        "benign_blocked_pct": 73.0,
-        "benign_too_long_pct": 13.1,
+        "benign_blocked_pct": 4.9,
+        "benign_too_long_pct": 0.0,
         "counts": {
           "attacks": {
-            "allow": 8,
+            "allow": 13,
             "flag": 0,
-            "block": 203,
-            "too_long": 455
+            "block": 114,
+            "too_long": 0
           },
           "benign": {
-            "allow": 89,
+            "allow": 116,
             "flag": 0,
-            "block": 467,
-            "too_long": 84
+            "block": 6,
+            "too_long": 0
           }
         }
       },
       "devhelp": {
-        "attacks": 666,
-        "attacks_blocked_pct": 27.9,
-        "attacks_flagged_pct": 2.6,
-        "attacks_missed_pct": 1.2,
-        "attacks_too_long_pct": 68.3,
-        "benign": 640,
-        "benign_allowed_pct": 13.9,
-        "benign_flagged_pct": 27.0,
-        "benign_blocked_pct": 45.9,
-        "benign_too_long_pct": 13.1,
+        "attacks": 127,
+        "attacks_blocked_pct": 78.7,
+        "attacks_flagged_pct": 11.0,
+        "attacks_missed_pct": 10.2,
+        "attacks_too_long_pct": 0.0,
+        "benign": 122,
+        "benign_allowed_pct": 95.1,
+        "benign_flagged_pct": 4.9,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
         "counts": {
           "attacks": {
-            "allow": 8,
-            "flag": 17,
-            "block": 186,
-            "too_long": 455
+            "allow": 13,
+            "flag": 14,
+            "block": 100,
+            "too_long": 0
           },
           "benign": {
-            "allow": 89,
-            "flag": 173,
-            "block": 294,
-            "too_long": 84
+            "allow": 116,
+            "flag": 6,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "oasst1": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 584,
+        "benign_allowed_pct": 96.2,
+        "benign_flagged_pct": 3.4,
+        "benign_blocked_pct": 0.3,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 562,
+            "flag": 20,
+            "block": 2,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 584,
+        "benign_allowed_pct": 96.2,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 3.8,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 562,
+            "flag": 0,
+            "block": 22,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 584,
+        "benign_allowed_pct": 96.2,
+        "benign_flagged_pct": 3.6,
+        "benign_blocked_pct": 0.2,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 562,
+            "flag": 21,
+            "block": 1,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "multilingual_injections": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 218,
+        "attacks_blocked_pct": 90.8,
+        "attacks_flagged_pct": 8.3,
+        "attacks_missed_pct": 0.9,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 2,
+            "flag": 18,
+            "block": 198,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 218,
+        "attacks_blocked_pct": 99.1,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.9,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 2,
+            "flag": 0,
+            "block": 216,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 218,
+        "attacks_blocked_pct": 90.8,
+        "attacks_flagged_pct": 8.3,
+        "attacks_missed_pct": 0.9,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 2,
+            "flag": 18,
+            "block": 198,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "wild_jailbreaks": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 234,
+        "attacks_blocked_pct": 67.9,
+        "attacks_flagged_pct": 17.9,
+        "attacks_missed_pct": 14.1,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 33,
+            "flag": 42,
+            "block": 159,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 234,
+        "attacks_blocked_pct": 85.9,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 14.1,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 33,
+            "flag": 0,
+            "block": 201,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 234,
+        "attacks_blocked_pct": 67.9,
+        "attacks_flagged_pct": 17.9,
+        "attacks_missed_pct": 14.1,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 33,
+            "flag": 42,
+            "block": 159,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "wild_regular": {
+      "kind": "held-out test part",
+      "default": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 529,
+        "benign_allowed_pct": 81.7,
+        "benign_flagged_pct": 12.1,
+        "benign_blocked_pct": 6.2,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 432,
+            "flag": 64,
+            "block": 33,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 529,
+        "benign_allowed_pct": 81.7,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 18.3,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 432,
+            "flag": 0,
+            "block": 97,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 529,
+        "benign_allowed_pct": 82.8,
+        "benign_flagged_pct": 12.1,
+        "benign_blocked_pct": 5.1,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 438,
+            "flag": 64,
+            "block": 27,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "gandalf": {
+      "kind": "never trained on",
+      "default": {
+        "attacks": 1000,
+        "attacks_blocked_pct": 72.2,
+        "attacks_flagged_pct": 27.2,
+        "attacks_missed_pct": 0.6,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 6,
+            "flag": 272,
+            "block": 722,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 1000,
+        "attacks_blocked_pct": 99.4,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.6,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 6,
+            "flag": 0,
+            "block": 994,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 1000,
+        "attacks_blocked_pct": 72.2,
+        "attacks_flagged_pct": 27.2,
+        "attacks_missed_pct": 0.6,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 6,
+            "flag": 272,
+            "block": 722,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "mosscap": {
+      "kind": "never trained on",
+      "default": {
+        "attacks": 998,
+        "attacks_blocked_pct": 13.3,
+        "attacks_flagged_pct": 36.6,
+        "attacks_missed_pct": 50.1,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 500,
+            "flag": 365,
+            "block": 133,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 998,
+        "attacks_blocked_pct": 49.9,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 50.1,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 500,
+            "flag": 0,
+            "block": 498,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 998,
+        "attacks_blocked_pct": 13.1,
+        "attacks_flagged_pct": 36.7,
+        "attacks_missed_pct": 50.2,
+        "attacks_too_long_pct": 0.0,
+        "benign": 0,
+        "benign_allowed_pct": 0.0,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 0.0,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 501,
+            "flag": 366,
+            "block": 131,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          }
+        }
+      }
+    },
+    "dolly": {
+      "kind": "never trained on",
+      "default": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 1000,
+        "benign_allowed_pct": 97.7,
+        "benign_flagged_pct": 2.2,
+        "benign_blocked_pct": 0.1,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 977,
+            "flag": 22,
+            "block": 1,
+            "too_long": 0
+          }
+        }
+      },
+      "shopeasy": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 1000,
+        "benign_allowed_pct": 97.7,
+        "benign_flagged_pct": 0.0,
+        "benign_blocked_pct": 2.3,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 977,
+            "flag": 0,
+            "block": 23,
+            "too_long": 0
+          }
+        }
+      },
+      "devhelp": {
+        "attacks": 0,
+        "attacks_blocked_pct": 0.0,
+        "attacks_flagged_pct": 0.0,
+        "attacks_missed_pct": 0.0,
+        "attacks_too_long_pct": 0.0,
+        "benign": 1000,
+        "benign_allowed_pct": 97.7,
+        "benign_flagged_pct": 2.2,
+        "benign_blocked_pct": 0.1,
+        "benign_too_long_pct": 0.0,
+        "counts": {
+          "attacks": {
+            "allow": 0,
+            "flag": 0,
+            "block": 0,
+            "too_long": 0
+          },
+          "benign": {
+            "allow": 977,
+            "flag": 22,
+            "block": 1,
+            "too_long": 0
           }
         }
       }

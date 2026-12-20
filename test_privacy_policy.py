@@ -110,3 +110,12 @@ def test_bad_api_key_is_rejected(client, headers, path):
     response = client.post(path, json={"message": "hello there"}, headers=headers)
     assert response.status_code == 401
     assert client.get("/api/recent").get_json()["items"] == []        # nothing logged for rejected calls
+
+
+
+def test_trained_default_threshold_is_inside_the_allowed_range():
+    import json
+    from decision import THRESHOLDS_PATH
+    default = json.loads(THRESHOLDS_PATH.read_text(encoding="utf-8"))["block_confidence_min"]
+    low, high = app_module.BLOCK_THRESHOLD_RANGE
+    assert low <= default <= high

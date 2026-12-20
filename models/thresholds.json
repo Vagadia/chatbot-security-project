@@ -1,10 +1,10 @@
 {
-  "normal_confidence_min": 0.5,
-  "block_confidence_min": 0.4,
-  "validation_normal_allowed": 36,
-  "validation_attacks_blocked": 60,
-  "validation_attacks_allowed": 0,
-  "validation_normal_blocked": 2,
-  "validation_normal_count": 38,
-  "validation_attack_count": 60
+  "normal_confidence_min": 0.65,
+  "block_confidence_min": 0.7,
+  "validation_normal_allowed": 1232,
+  "validation_attacks_blocked": 392,
+  "validation_attacks_allowed": 45,
+  "validation_normal_blocked": 26,
+  "validation_normal_count": 1357,
+  "validation_attack_count": 539
 }
