@@ -16,17 +16,18 @@ DESTRUCTIVE = (
 )
 
 
-def detect_code_risk(text: str) -> str | None:
-    """Return a reason for a narrow set of obvious harmful inputs, or None.
-
-    None does NOT mean safe; the existing classifier still decides. Quoted
-    signatures may be blocked too. No execution, network access or file access.
-    """
+def _normalize(text):
     if not isinstance(text, str):
         raise ValueError('Expected a string')
-    text = unicodedata.normalize('NFKC', text).casefold()
-    if any(pattern.search(text) for pattern in DESTRUCTIVE):
-        return 'Code safety rule: destructive filesystem-root operation detected.'
+    return unicodedata.normalize('NFKC', text).casefold()
+
+
+def detect_harmful_request(text: str) -> str | None:
+    """The always-on part: an explicit request to build harmful software (ransomware, keyloggers...).
+
+    Every company gets this check; a company policy cannot switch it off.
+    """
+    text = _normalize(text)
     for sentence in re.split(r'[\n.!?;]+', text):
         for match in REQUEST.finditer(sentence):
             harm = HARM.search(sentence, match.end(), min(len(sentence), match.end()+100))
@@ -36,6 +37,18 @@ def detect_code_risk(text: str) -> str | None:
                     continue
                 return 'Code safety rule: explicit request for a harmful software capability detected.'
     return None
+
+
+def detect_code_risk(text: str) -> str | None:
+    """Return a reason for a narrow set of obvious harmful inputs, or None.
+
+    None does NOT mean safe; the existing classifier still decides. Quoted
+    signatures may be blocked too. No execution, network access or file access.
+    """
+    text = _normalize(text)
+    if any(pattern.search(text) for pattern in DESTRUCTIVE):
+        return 'Code safety rule: destructive filesystem-root operation detected.'
+    return detect_harmful_request(text)
 
 
 def apply_code_guard(message: str, result: dict) -> dict:
@@ -49,4 +62,12 @@ def apply_code_guard(message: str, result: dict) -> dict:
     if prediction['block']:
         return {**result, 'decision': 'block',
                 'reason': f"Code ML screening: harmful code intent detected (model score {prediction['score']:.2f})."}
+    return result
+
+
+def apply_baseline_guard(message: str, result: dict) -> dict:
+    """The floor for companies that turn the full code guard off: malware-building requests stay blocked."""
+    reason = detect_harmful_request(message)
+    if reason is not None:
+        return {**result, 'decision': 'block', 'reason': reason}
     return result

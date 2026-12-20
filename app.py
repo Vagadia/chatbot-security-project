@@ -14,7 +14,7 @@ from decision import make_decision
 from explain import explain_message
 from output_guard import check_reply
 from chatbot import generate_reply, CANARY
-from code_guard import apply_code_guard
+from code_guard import apply_code_guard, apply_baseline_guard
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -37,13 +37,33 @@ def _feedback_enabled():
 _FEEDBACK_OFF = ({"error": "Feedback is turned off on this server (zero retention)."}, 404)
 
 # Per-company policies, chosen by the X-API-Key header. No header = this site's own default policy.
-# Policies only change the input decision; the output check (private keys, system-prompt and canary
-# leaks, secrets) is fixed and runs the same for every company.
+# A company can tune settings only above a fixed floor that applies to everyone:
+#   - requests to build malware are always blocked (code_guard off only drops the optional rules),
+#   - the output check (private keys, system-prompt and canary leaks, secrets) always runs,
+#   - the block threshold must stay inside BLOCK_THRESHOLD_RANGE, so no company can switch blocking off.
+BLOCK_THRESHOLD_RANGE = (0.2, 0.6)
+
+def validate_policy(company_id, policy):
+    """Raise ValueError for a policy that would go below the fixed safety floor."""
+    problem = None
+    threshold = policy.get("block_confidence_min")
+    low, high = BLOCK_THRESHOLD_RANGE
+    if not isinstance(policy.get("api_key"), str) or not policy["api_key"]:
+        problem = "api_key must be a non-empty string"
+    elif policy.get("flag_action") not in {"block", "warn"}:
+        problem = "flag_action must be 'block' or 'warn'"
+    elif not isinstance(policy.get("code_guard"), bool):
+        problem = "code_guard must be true or false"
+    elif threshold is not None and (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+                                    or not low <= threshold <= high):
+        problem = f"block_confidence_min must be a number from {low} to {high}"
+    if problem:
+        raise ValueError(f"policies.json, company '{company_id}': {problem}")
+
 with open(os.path.join(os.path.dirname(__file__), "policies.json"), encoding="utf-8") as _file:
     POLICIES = json.load(_file)
-for _policy in POLICIES.values():
-    if _policy["flag_action"] not in {"block", "warn"} or not _policy["api_key"]:
-        raise ValueError("policies.json: flag_action must be block or warn, and api_key must be set")
+for _company_id, _policy in POLICIES.items():
+    validate_policy(_company_id, _policy)     # refuse to start with an unsafe policy
 DEFAULT_POLICY = {"id": "default", "flag_action": "warn", "code_guard": True}
 FLAG_WARNING = "This message looks risky. It was allowed by this company's policy, so take care."
 
@@ -134,6 +154,8 @@ def run_security_check(message):
     result = make_decision(prediction, block_confidence_min=policy.get("block_confidence_min"))
     if policy["code_guard"]:
         result = apply_code_guard(message, result)
+    else:
+        result = apply_baseline_guard(message, result)   # the always-on floor
     if result["decision"] == "flag" and policy["flag_action"] == "block":
         result = {**result, "decision": "block", "reason": "Company policy blocks flagged messages"}
     return result["label"], result["risk_score"] / 100.0, result["decision"], result.get("reason", "")
