@@ -8,7 +8,8 @@ import time
 from flask import Flask, Response, g, jsonify, render_template, request
 from config import MAX_MESSAGE_LENGTH, ALLOWED_LABELS
 from rules import validate_message
-from db import init_db, log_decision, log_feedback, get_feedback, get_stats, get_recent, FEEDBACK_KINDS
+from db import (init_db, log_decision, log_feedback, get_feedback, get_stats, get_recent, FEEDBACK_KINDS,
+                company_for_key, hash_api_key)
 from classifier import load_model, classify_message
 from decision import make_decision
 from explain import explain_message
@@ -48,8 +49,8 @@ def validate_policy(company_id, policy):
     problem = None
     threshold = policy.get("block_confidence_min")
     low, high = BLOCK_THRESHOLD_RANGE
-    if not isinstance(policy.get("api_key"), str) or not policy["api_key"]:
-        problem = "api_key must be a non-empty string"
+    if "api_key" in policy and (not isinstance(policy["api_key"], str) or not policy["api_key"]):
+        problem = "api_key (a demo key) must be a non-empty string when present"
     elif policy.get("flag_action") not in {"block", "warn"}:
         problem = "flag_action must be 'block' or 'warn'"
     elif not isinstance(policy.get("code_guard"), bool):
@@ -67,20 +68,32 @@ for _company_id, _policy in POLICIES.items():
 DEFAULT_POLICY = {"id": "default", "flag_action": "warn", "code_guard": True}
 FLAG_WARNING = "This message looks risky. It was allowed by this company's policy, so take care."
 
-def _policy_for_request():
-    """Return the caller's policy, or None for an unknown API key."""
-    key = request.headers.get("X-API-Key")
+def _require_api_key():
+    """Production mode (REQUIRE_API_KEY=1): every check needs a key issued with manage_keys.py,
+    the demo keys in policies.json stop working and the admin pages need ADMIN_PASSWORD."""
+    return os.environ.get("REQUIRE_API_KEY", "") == "1"
+
+def _lookup_policy(key):
     if key is None:
-        return DEFAULT_POLICY
-    for company_id, policy in POLICIES.items():
-        if hmac.compare_digest(key.encode(), policy["api_key"].encode()):
-            return {**policy, "id": company_id}
-    return None
+        return None if _require_api_key() else DEFAULT_POLICY
+    company_id = company_for_key(hash_api_key(key))     # issued keys: only their hash is stored
+    if company_id is None and not _require_api_key():   # demo keys from policies.json, local use only
+        company_id = next((cid for cid, p in POLICIES.items()
+                           if p.get("api_key") and hmac.compare_digest(key.encode(), p["api_key"].encode())), None)
+    if company_id not in POLICIES:
+        return None
+    return {**POLICIES[company_id], "id": company_id}
+
+def _policy_for_request():
+    """Return the caller's policy (looked up once per request), or None for a missing or unknown API key."""
+    if "policy" not in g:
+        g.policy = _lookup_policy(request.headers.get("X-API-Key"))
+    return g.policy
 
 # ---------------------------------------------------------------------------
 # Safety guards (both are simple, for a local demo; a real deployment needs more)
 # ---------------------------------------------------------------------------
-# 1) Rate limit: at most N POST requests per minute per client address. Set RATE_LIMIT_PER_MINUTE=0 to turn off.
+# 1) Rate limit: at most N POST requests per minute per company (or per address without a valid key). Set RATE_LIMIT_PER_MINUTE=0 to turn off.
 _RATE_LOCK = threading.Lock()
 _RATE_HITS = {}
 _RATE_PATHS = {"/api/chat", "/api/check", "/api/feedback"}
@@ -97,7 +110,9 @@ def _rate_limit_exceeded():
     if limit <= 0:
         return False
     now = time.monotonic()
-    client = request.remote_addr or "unknown"
+    policy = _policy_for_request()
+    # Companies get their own budget; callers without a valid key are counted by address.
+    client = f"company:{policy['id']}" if policy and policy["id"] != "default" else (request.remote_addr or "unknown")
     with _RATE_LOCK:
         recent = [t for t in _RATE_HITS.get(client, []) if now - t < 60]
         if len(recent) >= limit:
@@ -112,10 +127,16 @@ def _rate_limit_exceeded():
 _ADMIN_PATHS = {"/dashboard", "/tests", "/api/stats", "/api/recent",
                 "/api/evaluation", "/api/run-tests", "/api/feedback/export"}
 
+_COMPANY_PATHS = {"/api/stats", "/api/recent"}   # also open to a company with its own API key
+
+def _company_scope():
+    """The company id for a request made with a company key, or None for the admin (all companies)."""
+    return g.policy["id"] if g.get("policy") and "X-API-Key" in request.headers else None
+
 def _admin_ok():
     password = os.environ.get("ADMIN_PASSWORD", "")
     if not password:
-        return True
+        return not _require_api_key()      # production mode never leaves the admin pages open
     auth = request.authorization
     if not auth or auth.username is None or auth.password is None:
         return False
@@ -130,6 +151,10 @@ def guards():
         response.status_code = 429
         response.headers["Retry-After"] = "60"
         return response
+    if request.path in _COMPANY_PATHS and "X-API-Key" in request.headers:
+        if _policy_for_request() is None:
+            return jsonify({"error": "Invalid API key."}), 401
+        return None                        # a company sees only its own numbers (see _company_scope)
     if request.path in _ADMIN_PATHS and not _admin_ok():
         return Response("Admin login required.", 401, {"WWW-Authenticate": 'Basic realm="Admin"'})
     return None
@@ -149,7 +174,7 @@ def run_security_check(message):
     Returns (label, score 0..1, decision, reason). Raises RuntimeError if the model is not available."""
     if MODEL is None:
         raise RuntimeError("model unavailable")
-    policy = g.get("policy", DEFAULT_POLICY)
+    policy = g.get("policy") or DEFAULT_POLICY
     prediction = classify_message(message, MODEL)
     result = make_decision(prediction, block_confidence_min=policy.get("block_confidence_min"))
     if policy["code_guard"]:
@@ -163,8 +188,8 @@ def run_security_check(message):
 def process_message(payload):
     policy = _policy_for_request()
     if policy is None:
-        return None, (jsonify({"error": "Invalid API key."}), 401)
-    g.policy = policy
+        error = "Invalid API key." if "X-API-Key" in request.headers else "API key required."
+        return None, (jsonify({"error": error}), 401)
     if not isinstance(payload, dict):
         return None, (jsonify({"error": "Request body must be a JSON object."}), 400)
 
@@ -302,11 +327,11 @@ def feedback_export():
 
 @app.get("/api/stats")
 def stats():
-    return jsonify(get_stats()), 200
+    return jsonify(get_stats(company=_company_scope())), 200
 
 @app.get("/api/recent")
 def recent():
-    return jsonify({"items": get_recent(10)}), 200
+    return jsonify({"items": get_recent(10, company=_company_scope())}), 200
 
 @app.get("/api/evaluation")
 def evaluation():

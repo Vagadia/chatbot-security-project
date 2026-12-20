@@ -2,6 +2,7 @@
 
 Zero retention: the decisions table never holds message or reply text, only
 label, score, decision, company id and timestamp."""
+import hashlib
 import sqlite3
 from datetime import datetime, timezone
 from config import DATABASE_PATH
@@ -34,6 +35,16 @@ def init_db():
                 kind TEXT NOT NULL,
                 correct_label TEXT NOT NULL,
                 created_at TEXT NOT NULL
+            )
+        """)
+
+        # Company API keys: only a hash is stored, so a copied database file does not reveal any key.
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS api_keys (
+                key_hash TEXT PRIMARY KEY,
+                company TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                revoked_at TEXT
             )
         """)
 
@@ -79,36 +90,73 @@ def get_feedback(limit=1000):
         ).fetchall()
     return [dict(r) for r in rows]
 
-def get_stats():
+def get_stats(company=None):
+    """Counts for every company, or for one company only (then without the server-wide feedback count)."""
+    where, args = ("WHERE company = ?", (company,)) if company else ("", ())
     with _connect() as connection:
         total = connection.execute(
-            "SELECT COUNT(*) AS count FROM decisions"
+            f"SELECT COUNT(*) AS count FROM decisions {where}", args
         ).fetchone()["count"]
         rows = connection.execute(
-            "SELECT decision, COUNT(*) AS count FROM decisions GROUP BY decision"
+            f"SELECT decision, COUNT(*) AS count FROM decisions {where} GROUP BY decision", args
         ).fetchall()
         by_decision = {row["decision"]: row["count"] for row in rows}
         label_rows = connection.execute(
-            "SELECT label, COUNT(*) AS count FROM decisions GROUP BY label"
+            f"SELECT label, COUNT(*) AS count FROM decisions {where} GROUP BY label", args
         ).fetchall()
         by_label = {row["label"]: row["count"] for row in label_rows}
-        feedback_count = connection.execute(
-            "SELECT COUNT(*) AS count FROM feedback"
-        ).fetchone()["count"]
-    return {"total_checked": total, "by_decision": by_decision, "by_label": by_label,
-            "feedback_count": feedback_count}
+        stats = {"total_checked": total, "by_decision": by_decision, "by_label": by_label}
+        if company:
+            stats["company"] = company
+        else:
+            stats["feedback_count"] = connection.execute(
+                "SELECT COUNT(*) AS count FROM feedback"
+            ).fetchone()["count"]
+    return stats
 
 
-def get_recent(limit=10):
-    """Return the most recent decisions, newest first. No message text is stored."""
+def get_recent(limit=10, company=None):
+    """Return the most recent decisions (of one company, if given), newest first. No message text is stored."""
     limit = max(1, min(int(limit), 50))
+    where, args = ("WHERE company = ?", (company,)) if company else ("", ())
     with _connect() as connection:
         rows = connection.execute(
-            "SELECT label, score, decision, company, created_at FROM decisions ORDER BY id DESC LIMIT ?",
-            (limit,)
+            f"SELECT label, score, decision, company, created_at FROM decisions {where} ORDER BY id DESC LIMIT ?",
+            (*args, limit)
         ).fetchall()
     return [
         {"label": r["label"], "score": round(r["score"], 4), "decision": r["decision"],
          "company": r["company"], "created_at": r["created_at"]}
         for r in rows
     ]
+
+
+def hash_api_key(key):
+    """API keys are long random strings, so one SHA-256 is enough (a slow password hash is not needed)."""
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+def add_api_key(company, key_hash):
+    with _connect() as connection:
+        connection.execute("INSERT INTO api_keys (key_hash, company, created_at) VALUES (?, ?, ?)",
+                           (key_hash, company, datetime.now(timezone.utc).isoformat()))
+
+def company_for_key(key_hash):
+    """Return the company that owns an active key with this hash, or None."""
+    with _connect() as connection:
+        row = connection.execute("SELECT company FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL",
+                                 (key_hash,)).fetchone()
+    return row["company"] if row else None
+
+def revoke_api_keys(company):
+    """Revoke every active key of a company. Returns how many were revoked."""
+    with _connect() as connection:
+        cursor = connection.execute("UPDATE api_keys SET revoked_at = ? WHERE company = ? AND revoked_at IS NULL",
+                                    (datetime.now(timezone.utc).isoformat(), company))
+    return cursor.rowcount
+
+def list_api_keys():
+    """Key ids (first 8 hash characters) with their status. Never the keys themselves."""
+    with _connect() as connection:
+        rows = connection.execute("SELECT company, substr(key_hash, 1, 8) AS key_id, created_at, revoked_at "
+                                  "FROM api_keys ORDER BY created_at").fetchall()
+    return [dict(r) for r in rows]

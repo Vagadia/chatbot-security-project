@@ -82,6 +82,19 @@ user message
 
 **Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
 
+## Company API keys and production mode
+
+- `python manage_keys.py add <company>` issues a key for a company that has a policy in `policies.json`.
+  The key is printed once; the database keeps only its SHA-256 hash. `rotate` replaces a company's keys,
+  `revoke` turns them off, `list` shows key ids and their status (never the keys).
+- The `api_key` values in `policies.json` are demo keys for the local demo site only.
+- `REQUIRE_API_KEY=1` is production mode: every `/api/check` and `/api/chat` call needs an issued key,
+  the demo keys stop working, and the admin pages stay closed unless `ADMIN_PASSWORD` is set.
+- A company can read its own numbers with its key: `GET /api/stats` and `GET /api/recent` with `X-API-Key`
+  return only that company's decisions. Without a key they need the admin login and show every company.
+- The rate limit (`RATE_LIMIT_PER_MINUTE`, default 60) counts each company separately; calls without a
+  valid key are counted per address.
+
 ## Research basis
 
 - OWASP LLM01:2025: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
