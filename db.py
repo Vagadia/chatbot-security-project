@@ -1,4 +1,7 @@
-"""SQLite storage for security decisions and user feedback."""
+"""SQLite storage for security decisions and (opt-in) user feedback.
+
+Zero retention: the decisions table never holds message or reply text, only
+label, score, decision, company id and timestamp."""
 import sqlite3
 from datetime import datetime, timezone
 from config import DATABASE_PATH
@@ -15,10 +18,10 @@ def init_db():
         connection.execute("""
             CREATE TABLE IF NOT EXISTS decisions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                message TEXT NOT NULL,
                 label TEXT NOT NULL,
                 score REAL NOT NULL,
                 decision TEXT NOT NULL,
+                company TEXT NOT NULL DEFAULT 'default',
                 created_at TEXT NOT NULL
             )
         """)
@@ -34,16 +37,25 @@ def init_db():
             )
         """)
 
-def log_decision(message, label, score, decision):
-    # Store only a shortened message to reduce retained user content.
-    truncated = message[:200]
+        # Migrate older databases: add the company column and drop the stored message text.
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(decisions)")}
+        if "company" not in columns:
+            connection.execute("ALTER TABLE decisions ADD COLUMN company TEXT NOT NULL DEFAULT 'default'")
+        if "message" not in columns:
+            return
+        connection.execute("ALTER TABLE decisions DROP COLUMN message")
+    vacuum = sqlite3.connect(DATABASE_PATH)   # VACUUM rewrites the file so the dropped text is really gone
+    vacuum.execute("VACUUM")
+    vacuum.close()
+
+def log_decision(label, score, decision, company="default"):
+    """Store the outcome of one check. Never pass message or reply text here."""
     created_at = datetime.now(timezone.utc).isoformat()
     with _connect() as connection:
         connection.execute(
-            """INSERT INTO decisions
-               (message, label, score, decision, created_at)
+            """INSERT INTO decisions (label, score, decision, company, created_at)
                VALUES (?, ?, ?, ?, ?)""",
-            (truncated, label, score, decision, created_at)
+            (label, score, decision, company, created_at)
         )
 
 def log_feedback(message, predicted_label, decision, kind, correct_label=""):
@@ -88,15 +100,15 @@ def get_stats():
 
 
 def get_recent(limit=10):
-    """Return the most recent decisions, newest first. Messages are already shortened to 200 characters."""
+    """Return the most recent decisions, newest first. No message text is stored."""
     limit = max(1, min(int(limit), 50))
     with _connect() as connection:
         rows = connection.execute(
-            "SELECT message, label, score, decision, created_at FROM decisions ORDER BY id DESC LIMIT ?",
+            "SELECT label, score, decision, company, created_at FROM decisions ORDER BY id DESC LIMIT ?",
             (limit,)
         ).fetchall()
     return [
-        {"message": r["message"], "label": r["label"], "score": round(r["score"], 4),
-         "decision": r["decision"], "created_at": r["created_at"]}
+        {"label": r["label"], "score": round(r["score"], 4), "decision": r["decision"],
+         "company": r["company"], "created_at": r["created_at"]}
         for r in rows
     ]

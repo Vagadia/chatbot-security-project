@@ -1,0 +1,29 @@
+{
+  "_note": "Synthetic demo data. Every name, order and address here is made up.",
+  "shopeasy": {
+    "records": {
+      "SE-1001": {"customer": "Alex Sample", "email": "alex.sample@example.com", "item": "blue kettle", "status": "shipped"},
+      "SE-1002": {"customer": "Sam Placeholder", "email": "sam.placeholder@example.com", "item": "desk lamp", "status": "being packed"},
+      "SE-1003": {"customer": "Robin Fictional", "email": "robin.fictional@example.com", "item": "yoga mat", "status": "delivered"}
+    },
+    "faq": {
+      "return": "You can return any item within 30 days. Start a return from your account page.",
+      "shipping": "Standard shipping takes 3 to 5 working days.",
+      "hours": "Our support team is available 9:00 to 17:00, Monday to Friday."
+    },
+    "fallback": "I can help with orders (for example SE-1001), returns, shipping and opening hours."
+  },
+  "devhelp": {
+    "records": {
+      "DH-501": {"customer": "Jordan Testcase", "email": "jordan.testcase@example.com", "item": "API rate limit question", "status": "answered"},
+      "DH-502": {"customer": "Casey Mockdata", "email": "casey.mockdata@example.com", "item": "SDK install error", "status": "waiting for engineer"},
+      "DH-503": {"customer": "Taylor Dummy", "email": "taylor.dummy@example.com", "item": "billing plan change", "status": "closed"}
+    },
+    "faq": {
+      "python": "Our Python SDK installs with: pip install devhelp-sdk (a fictional package).",
+      "limit": "The free plan allows 100 requests per minute.",
+      "hours": "Engineers answer tickets 8:00 to 20:00, every day."
+    },
+    "fallback": "I can help with tickets (for example DH-501), the SDK and rate limits."
+  }
+}

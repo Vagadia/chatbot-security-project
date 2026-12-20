@@ -2,7 +2,7 @@
 {% block title %}Chat | Chatbot Security Framework{% endblock %}
 
 {% block content %}
-<section class="chat-shell">
+<section class="chat-shell" data-feedback="{{ 1 if feedback_enabled else 0 }}">
   <div class="chat-head">
     <h1>Chat</h1>
     <p class="muted">Every message is checked by the security model before the chatbot sees it.</p>

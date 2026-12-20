@@ -113,7 +113,7 @@ function renderRecent(data) {
     const d = when ? new Date(when) : null;
     const tr = el("tr");
     tr.appendChild(el("td", "", d && !isNaN(d) ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""));
-    tr.appendChild(el("td", "msg-cell", first(raw, ["message", "text"], "")));
+    tr.appendChild(el("td", "", first(raw, ["company"], "")));
     tr.appendChild(el("td", "", labelName(r.label)));
     tr.appendChild(el("td", "", r.risk.toFixed(2)));
     const td = el("td");

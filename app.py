@@ -5,7 +5,7 @@ import json
 import os
 import threading
 import time
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, g, jsonify, render_template, request
 from config import MAX_MESSAGE_LENGTH, ALLOWED_LABELS
 from rules import validate_message
 from db import init_db, log_decision, log_feedback, get_feedback, get_stats, get_recent, FEEDBACK_KINDS
@@ -29,6 +29,33 @@ except Exception:          # missing or unreadable model file
     MODEL = None
 
 BLOCKED_REPLY = "This message was blocked by the security check. Please rephrase your question."
+
+def _feedback_enabled():
+    """Feedback saves message text, so it is off unless FEEDBACK_ENABLED=1 (zero retention by default)."""
+    return os.environ.get("FEEDBACK_ENABLED", "") == "1"
+
+_FEEDBACK_OFF = ({"error": "Feedback is turned off on this server (zero retention)."}, 404)
+
+# Per-company policies, chosen by the X-API-Key header. No header = this site's own default policy.
+# Policies only change the input decision; the output check (private keys, system-prompt and canary
+# leaks, secrets) is fixed and runs the same for every company.
+with open(os.path.join(os.path.dirname(__file__), "policies.json"), encoding="utf-8") as _file:
+    POLICIES = json.load(_file)
+for _policy in POLICIES.values():
+    if _policy["flag_action"] not in {"block", "warn"} or not _policy["api_key"]:
+        raise ValueError("policies.json: flag_action must be block or warn, and api_key must be set")
+DEFAULT_POLICY = {"id": "default", "flag_action": "warn", "code_guard": True}
+FLAG_WARNING = "This message looks risky. It was allowed by this company's policy, so take care."
+
+def _policy_for_request():
+    """Return the caller's policy, or None for an unknown API key."""
+    key = request.headers.get("X-API-Key")
+    if key is None:
+        return DEFAULT_POLICY
+    for company_id, policy in POLICIES.items():
+        if hmac.compare_digest(key.encode(), policy["api_key"].encode()):
+            return {**policy, "id": company_id}
+    return None
 
 # ---------------------------------------------------------------------------
 # Safety guards (both are simple, for a local demo; a real deployment needs more)
@@ -102,12 +129,20 @@ def run_security_check(message):
     Returns (label, score 0..1, decision, reason). Raises RuntimeError if the model is not available."""
     if MODEL is None:
         raise RuntimeError("model unavailable")
+    policy = g.get("policy", DEFAULT_POLICY)
     prediction = classify_message(message, MODEL)
-    result = make_decision(prediction)
-    result = apply_code_guard(message, result)
+    result = make_decision(prediction, block_confidence_min=policy.get("block_confidence_min"))
+    if policy["code_guard"]:
+        result = apply_code_guard(message, result)
+    if result["decision"] == "flag" and policy["flag_action"] == "block":
+        result = {**result, "decision": "block", "reason": "Company policy blocks flagged messages"}
     return result["label"], result["risk_score"] / 100.0, result["decision"], result.get("reason", "")
 
 def process_message(payload):
+    policy = _policy_for_request()
+    if policy is None:
+        return None, (jsonify({"error": "Invalid API key."}), 401)
+    g.policy = policy
     if not isinstance(payload, dict):
         return None, (jsonify({"error": "Request body must be a JSON object."}), 400)
 
@@ -124,19 +159,23 @@ def process_message(payload):
     except ValueError as exc:
         return None, (jsonify({"error": str(exc)}), 400)
 
-    log_decision(message=message, label=label, score=score, decision=decision)
+    log_decision(label=label, score=score, decision=decision, company=policy["id"])   # zero retention: no text
     try:
         explanation = explain_message(message, MODEL)
     except Exception:
         explanation = {}
-    return {
+    result = {
         "message": message[:MAX_MESSAGE_LENGTH],
+        "company": policy["id"],
         "label": label,
         "score": round(score, 4),
         "decision": decision,
         "reason": reason,
         "explanation": explanation,
-    }, None
+    }
+    if decision == "flag":
+        result["warning"] = FLAG_WARNING
+    return result, None
 
 # ---- Page routes (HTML pages from the frontend) ----
 @app.get("/")
@@ -145,7 +184,7 @@ def home():
 
 @app.get("/chat")
 def chat_page():
-    return render_template("chat.html")
+    return render_template("chat.html", feedback_enabled=_feedback_enabled())
 
 @app.get("/dashboard")
 def dashboard_page():
@@ -194,7 +233,9 @@ def check():
 
 @app.post("/api/feedback")
 def feedback():
-    """Save a 'this was a mistake' report so the team can add it to the training data later."""
+    """Save a 'this was a mistake' report so the team can add it to the training data later. Opt-in."""
+    if not _feedback_enabled():
+        return _FEEDBACK_OFF
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Request body must be a JSON object."}), 400
@@ -226,6 +267,8 @@ def _csv_safe(value):
 
 @app.get("/api/feedback/export")
 def feedback_export():
+    if not _feedback_enabled():
+        return _FEEDBACK_OFF
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(["text", "predicted_label", "decision", "kind", "correct_label", "created_at"])

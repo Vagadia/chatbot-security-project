@@ -74,6 +74,12 @@ user message
     +--> [Ghanshyam's chat/dashboard/test pages]
 ```
 
+## Zero retention, company policies and the demo site
+
+- **Zero retention:** the guard stores only label, decision, risk score, company id and time. No message or reply text goes to the database, files or logs. The "report a mistake" feedback stores text, so it is off unless `FEEDBACK_ENABLED=1`.
+- **Policies:** `policies.json` holds two fake companies. Send the key in an `X-API-Key` header to `/api/check` or `/api/chat`. No header uses the site's own default policy; a wrong key gets `401`. ShopEasy is strict (block threshold 0.3, flagged = blocked, code guard on). DevHelp is relaxed (normal thresholds, flagged = allowed with a `warning`, code guard off). The output check (private keys, system-prompt and canary leaks, secrets) is the same for everyone.
+- **Demo company website:** run `python app.py` and `python demo_site.py`, then open http://127.0.0.1:5001/demo/shopeasy or `/demo/devhelp`. The demo bot answers from the synthetic `demo_data/customers.json`. It calls the guard over HTTP; the guard never imports or reads that file (checked by `test_demo_site.py`).
+
 **Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
 
 ## Research basis

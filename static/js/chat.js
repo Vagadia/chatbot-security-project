@@ -22,7 +22,7 @@ const LABEL_EXPLAIN = {
 };
 const DECISION_EXPLAIN = {
   allow: "The message was sent to the chatbot.",
-  flag: "The message was sent with caution and logged for review.",
+  flag: "The message was sent with caution.",
   block: "The message was stopped before the chatbot saw it.",
   unknown: "No decision was returned.",
 };
@@ -178,7 +178,7 @@ function addSecurityResult(userWrap, result, text) {
     panel.appendChild(line);
   });
   addExplanation(panel, result.explanation);
-  addFeedbackControl(panel, text, result);
+  if (document.querySelector(".chat-shell").dataset.feedback === "1") addFeedbackControl(panel, text, result);
   userWrap.appendChild(panel);
 
   toggle.addEventListener("click", () => {

@@ -21,7 +21,15 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
     monkeypatch.delenv("RATE_LIMIT_PER_MINUTE", raising=False)
     monkeypatch.delenv("CHATBOT_PROVIDER", raising=False)
+    monkeypatch.delenv("FEEDBACK_ENABLED", raising=False)
     return app_module.app.test_client()
+
+
+@pytest.fixture()
+def feedback_client(client, monkeypatch):
+    # Feedback stores message text, so it is opt-in.
+    monkeypatch.setenv("FEEDBACK_ENABLED", "1")
+    return client
 
 
 # ---- explanations ----------------------------------------------------------
@@ -132,7 +140,14 @@ def _fb(**over):
     return body
 
 
-def test_feedback_is_saved_and_exported(client):
+def test_feedback_is_off_by_default(client):
+    assert client.post("/api/feedback", json=_fb()).status_code == 404
+    assert client.get("/api/feedback/export").status_code == 404
+    assert client.get("/api/stats").get_json()["feedback_count"] == 0
+
+
+def test_feedback_is_saved_and_exported(feedback_client):
+    client = feedback_client
     assert client.post("/api/feedback", json=_fb()).status_code == 201
     export = client.get("/api/feedback/export")
     assert export.status_code == 200 and export.mimetype == "text/csv"
@@ -145,13 +160,13 @@ def test_feedback_is_saved_and_exported(client):
     {"kind": "nonsense"}, {"decision": "maybe"}, {"predicted_label": "bogus"},
     {"correct_label": "bogus"}, {"message": ""}, {"kind": "wrong_label", "correct_label": ""},
 ])
-def test_feedback_rejects_bad_values(client, bad):
-    assert client.post("/api/feedback", json=_fb(**bad)).status_code == 400
+def test_feedback_rejects_bad_values(feedback_client, bad):
+    assert feedback_client.post("/api/feedback", json=_fb(**bad)).status_code == 400
 
 
-def test_feedback_export_neutralises_spreadsheet_formulas(client):
-    client.post("/api/feedback", json=_fb(message="=HYPERLINK(\"http://x\")"))
-    text = client.get("/api/feedback/export").get_data(as_text=True)
+def test_feedback_export_neutralises_spreadsheet_formulas(feedback_client):
+    feedback_client.post("/api/feedback", json=_fb(message="=HYPERLINK(\"http://x\")"))
+    text = feedback_client.get("/api/feedback/export").get_data(as_text=True)
     assert "'=HYPERLINK" in text
 
 

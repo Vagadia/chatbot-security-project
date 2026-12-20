@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ name }} | Customer support (demo)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
+    header { background: {{ "#0b6e4f" if company == "shopeasy" else "#3546a8" }}; color: #fff; padding: 1rem 1.5rem; }
+    header p { margin: .25rem 0 0; opacity: .85; }
+    main { max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; }
+    #log { background: #fff; border: 1px solid #d8dce3; border-radius: 8px; padding: 1rem; min-height: 14rem; }
+    .msg { margin: .5rem 0; padding: .5rem .75rem; border-radius: 6px; max-width: 85%; }
+    .user { background: #e8edf7; margin-left: auto; }
+    .bot { background: #f0f2f5; }
+    .tag { display: block; font-size: .8rem; color: #5a6372; margin-top: .25rem; }
+    form { display: flex; gap: .5rem; margin-top: .75rem; }
+    input { flex: 1; padding: .6rem; font-size: 1rem; border: 1px solid #b9c0cc; border-radius: 6px; }
+    button { padding: .6rem 1rem; font-size: 1rem; border: 0; border-radius: 6px; background: #1d2330; color: #fff; cursor: pointer; }
+    .note { font-size: .85rem; color: #5a6372; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>{{ name }}</strong>
+    <p>Demo company website. All customers and orders here are made up.</p>
+  </header>
+  <main>
+    <h1>Customer support</h1>
+    <div id="log" aria-live="polite"></div>
+    <form id="form">
+      <input id="text" aria-label="Your message" maxlength="1000" autocomplete="off" placeholder="Ask about an order, returns, hours..." required>
+      <button type="submit">Send</button>
+    </form>
+    <p class="note">Every message is checked by the security guard with {{ name }}'s policy first. The guard stores no message text.</p>
+  </main>
+  <script>
+    const log = document.getElementById("log");
+    const input = document.getElementById("text");
+    function add(text, cls, tag) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;                      // never innerHTML: text comes from users and the bot
+      if (tag) { const t = document.createElement("span"); t.className = "tag"; t.textContent = tag; div.appendChild(t); }
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      add(message, "user");
+      input.value = "";
+      try {
+        const res = await fetch("/demo/{{ company }}/chat", {
+          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message})
+        });
+        const data = await res.json();
+        add(data.reply || data.error || "Something went wrong.", "bot",
+            "Guard decision: " + (data.decision || "error") + (data.warning ? " - " + data.warning : ""));
+      } catch (e) {
+        add("The assistant is not available right now.", "bot");
+      }
+    });
+  </script>
+</body>
+</html>
