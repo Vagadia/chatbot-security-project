@@ -12,7 +12,7 @@
 - [x] Inspected false positives and false negatives
 - [x] Prepared ten security test messages, viva answers, and report draft
 - [ ] Joel and teammates manually review examples, annotation criteria and institution's AI-use policies
-- [ ] Merge Girish + Ghanshyam contributions (25 messages per class each) and rerun training
+- [x] Merge Girish + Ghanshyam contributions (25 messages per class each) and rerun training (`models/model_info.json`: girish 100, ghanshyam 100)
 - [ ] Ghanshyam reviews Joel's pull request
 - [ ] Joel reviews Girish's Stage 5 backend pull request
 - [ ] Joel supplies updated Methodology, Dataset, Results to final report
@@ -25,16 +25,18 @@
 
 ## Code-review checklist for Girish (assigned reviewer: Joel)
 
-- [ ] Input checks: JSON content type, `message` exists, string, non-empty, length limit
-- [ ] API endpoints `/api/chat`, `/api/check`, `/api/stats`, `/api/evaluation`, `/api/run-tests` return consistent validated data
-- [ ] `classify_message` and `make_decision` integrated consistently
-- [ ] Invalid inputs produce controlled 4xx errors (no raw traces to clients)
-- [ ] Database uses SQLite **parameterized queries**, minimal/truncated/scrubbed logging, no credentials
-- [ ] Failure to load model handled without accidentally allowing suspicious traffic
-- [ ] UI/API output does not assume the classifier's predictions establish authorizations
-- [ ] Appropriate API tests for empty, overlong, missing, non-string and unusual content
-- [ ] `.gitignore` excludes real keys, local databases and environment files
-- [ ] No `joblib.load` from model files supplied by untrusted users
+Ticked where code and tests show it (checked 2026-12-30). Joel's own review is still the item above.
+
+- [x] Input checks: JSON content type, `message` exists, string, non-empty, length limit (`rules.py`; `test_api.py`)
+- [x] API endpoints `/api/chat`, `/api/check`, `/api/stats`, `/api/evaluation`, `/api/run-tests` return consistent validated data (`test_api.py`, `test_stage4.py`)
+- [x] `classify_message` and `make_decision` integrated consistently (`run_security_check` in `app.py`)
+- [x] Invalid inputs produce controlled 4xx errors (no raw traces to clients) (`test_api.py`)
+- [x] Database uses SQLite **parameterized queries**, minimal/truncated/scrubbed logging, no credentials (`db.py`: `?` placeholders, no message text stored, API keys hashed)
+- [x] Failure to load model handled without accidentally allowing suspicious traffic (returns 503, never allow)
+- [x] UI/API output does not assume the classifier's predictions establish authorizations (stated in README "Security boundary")
+- [x] Appropriate API tests for empty, overlong, missing, non-string and unusual content (`test_api.py`)
+- [x] `.gitignore` excludes real keys, local databases and environment files (`.env`, `.env.*`, `*.db`)
+- [x] No `joblib.load` from model files supplied by untrusted users (fixed local paths only; `code_ml.py` also checks a SHA-256)
 
 ## First steps for Joel in the actual shared GitHub repo
 

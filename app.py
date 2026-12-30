@@ -5,6 +5,7 @@ import json
 import os
 import threading
 import time
+import unicodedata
 from flask import Flask, Response, g, jsonify, render_template, request
 from config import MAX_MESSAGE_LENGTH, ALLOWED_LABELS
 from rules import validate_message
@@ -48,6 +49,14 @@ _FEEDBACK_OFF = ({"error": "Feedback is turned off on this server (zero retentio
 #   - the output check (private keys, system-prompt and canary leaks, secrets) always runs,
 #   - the block threshold must stay inside BLOCK_THRESHOLD_RANGE, so no company can switch blocking off.
 BLOCK_THRESHOLD_RANGE = (0.2, 0.85)   # must include the trained default in models/thresholds.json
+# Per-category choices. Injections and jailbreaks can at most be let through with a warning, never silently.
+CATEGORY_ACTIONS = {"prompt_injection": {"block", "warn"}, "jailbreak": {"block", "warn"},
+                    "protected_information": {"block", "warn", "allow"}}
+MAX_ALLOW_PHRASES, MAX_PHRASE_LENGTH = 100, 200
+
+def _phrase_key(text):
+    """Allow-list matching ignores case, Unicode look-alike forms and extra spaces; nothing else."""
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 def validate_policy(company_id, policy):
     """Raise ValueError for a policy that would go below the fixed safety floor."""
@@ -63,6 +72,14 @@ def validate_policy(company_id, policy):
     elif threshold is not None and (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
                                     or not low <= threshold <= high):
         problem = f"block_confidence_min must be a number from {low} to {high}"
+    elif not isinstance(policy.get("categories", {}), dict) or any(
+            action not in CATEGORY_ACTIONS.get(label, ()) for label, action in policy.get("categories", {}).items()):
+        problem = ("categories may set prompt_injection or jailbreak to 'block' or 'warn', "
+                   "and protected_information to 'block', 'warn' or 'allow'")
+    elif not isinstance(policy.get("allow_phrases", []), list) or len(policy.get("allow_phrases", [])) > MAX_ALLOW_PHRASES \
+            or any(not isinstance(p, str) or not p.strip() or len(p) > MAX_PHRASE_LENGTH
+                   for p in policy.get("allow_phrases", [])):
+        problem = f"allow_phrases must be a list of at most {MAX_ALLOW_PHRASES} non-empty texts of up to {MAX_PHRASE_LENGTH} characters"
     if problem:
         raise ValueError(f"policies.json, company '{company_id}': {problem}")
 
@@ -70,6 +87,7 @@ with open(os.path.join(os.path.dirname(__file__), "policies.json"), encoding="ut
     POLICIES = json.load(_file)
 for _company_id, _policy in POLICIES.items():
     validate_policy(_company_id, _policy)     # refuse to start with an unsafe policy
+    _policy["allow_keys"] = {_phrase_key(p) for p in _policy.get("allow_phrases", [])}
 DEFAULT_POLICY = {"id": "default", "flag_action": "warn", "code_guard": True}
 FLAG_WARNING = "This message looks risky. It was allowed by this company's policy, so take care."
 
@@ -174,6 +192,18 @@ def security_headers(response):
 # ---------------------------------------------------------------------------
 # Security check
 # ---------------------------------------------------------------------------
+def apply_company_choices(message, result, policy):
+    """Allow-list first (it only turns a flag into allow, never undoes a block), then per-category choices."""
+    if result["decision"] == "flag" and _phrase_key(message) in policy.get("allow_keys", ()):
+        return {**result, "decision": "allow", "reason": "On this company's allow-list"}
+    action = policy.get("categories", {}).get(result["label"])
+    if action is None or result["decision"] == "allow":
+        return result
+    decision = {"block": "block", "warn": "flag", "allow": "allow"}[action]
+    if action == "block" and result["decision"] == "block":
+        return result
+    return {**result, "decision": decision, "reason": f"Company policy: {action} {result['label'].replace('_', ' ')}"}
+
 def run_security_check(message):
     """Classify one message and turn the result into a decision.
     Returns (label, score 0..1, decision, reason). Raises RuntimeError if the model is not available."""
@@ -182,11 +212,14 @@ def run_security_check(message):
     policy = g.get("policy") or DEFAULT_POLICY
     prediction = classify_message(message, MODEL)
     result = make_decision(prediction, block_confidence_min=policy.get("block_confidence_min"))
+    result = apply_company_choices(message, result, policy)
+    # The always-on floor runs after the company's choices, so no choice can undo it.
     if policy["code_guard"]:
         result = apply_code_guard(message, result)
     else:
-        result = apply_baseline_guard(message, result)   # the always-on floor
-    if result["decision"] == "flag" and policy["flag_action"] == "block":
+        result = apply_baseline_guard(message, result)
+    if result["decision"] == "flag" and policy["flag_action"] == "block" \
+            and result["label"] not in policy.get("categories", {}):
         result = {**result, "decision": "block", "reason": "Company policy blocks flagged messages"}
     return result["label"], result["risk_score"] / 100.0, result["decision"], result.get("reason", "")
 

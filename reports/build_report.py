@@ -16,7 +16,8 @@ from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTem
 ROOT = Path(sys.argv[1]); OUT = Path(sys.argv[2])
 J = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 before_ext = J(ROOT / "reports/external_benchmark_before.json")["results"]
-after_ext = J(ROOT / "reports/external_benchmark.json")["results"]
+after_ext = J(ROOT / "reports/external_benchmark_v2.json")["results"]      # model v2 alone
+pg_ext = J(ROOT / "reports/external_benchmark_prompt_guard2.json")["results"]   # model v2 + Prompt Guard 2 (rejected)
 metrics_after = J(ROOT / "reports/metrics.json")
 metrics_before = json.loads(subprocess.run(["git", "-C", str(ROOT), "show", "905ac9e:reports/metrics.json"],
                                            capture_output=True, text=True, encoding="utf-8").stdout)
@@ -69,7 +70,7 @@ W = A4[0] - 36 * mm
 
 # ---------------- cover ----------------
 story += [Spacer(1, 30 * mm), P("Chatbot Security Guard", title),
-          P("Project report: zero retention, company policies, demo websites, safety floor and the improved detection model", sub),
+          P("Project report: zero retention, company policies, demo websites, safety floor, the improved detection model and the stronger models tested", sub),
           P(f"Date: {date.today():%d %B %Y}<br/>Branch: zero-retention-demo<br/>Prepared with Claude Code for the project team", small),
           Spacer(1, 10 * mm)]
 story += [P("Summary", h2), bullets([
@@ -78,6 +79,9 @@ story += [P("Summary", h2), bullets([
     "<b>Demo websites:</b> /demo/shopeasy and /demo/devhelp are full company websites with a support chat that shows the guard's decision on every reply.",
     "<b>Detection model v2:</b> retrained with about 7,900 extra rows from public datasets (Apache-2.0 and MIT), text clean-up against disguised attacks, safer thresholds and a 5,000-character limit. Measured on data it never trained on, it wrongly blocks far fewer real users and catches more multilingual attacks; it is weaker on a few attack types (details in section 4).",
     "<b>Ready for real customers:</b> company API keys stored only as a hash, a production mode that requires them, per-company dashboards and rate limits, and a production server with a Docker setup.",
+    "<b>Stronger models tested and rejected:</b> Meta's Llama Prompt Guard 2 cut missed jailbreaks but wrongly blocked 42.5% of harmless role-play prompts; MiniLM sentence embeddings gave no reliable gain on validation. Model v2 stays (section 2).",
+    "<b>Company choices:</b> per-category settings (block, warn, or allow for protected information only) and an allow-list of exact phrases that can turn a flag into allow but never undo a block.",
+    "<b>Retention limit:</b> decisions and feedback are deleted after RETENTION_DAYS (default 30).",
     f"<b>Tests:</b> 79 at the start, <b>{TESTS}</b> now, all passing.",
 ])]
 story.append(PageBreak())
@@ -115,6 +119,18 @@ steps = [
         "REQUIRE_API_KEY=1 is production mode: every check needs a created key, the demo keys in policies.json stop working, and the admin pages stay locked unless ADMIN_PASSWORD is set.",
         "A company using its key sees only its own stats and recent activity; the admin sees every company.",
         "The rate limit is counted per company, so one busy company does not use up the limit for others; callers without a valid key are counted per address."]),
+    ("Retention limit", [
+        "RETENTION_DAYS (default 30, at least 1) deletes decisions and feedback older than that, at start-up and at most once an hour while running.",
+        "SQLite secure_delete is on, so deleted rows are overwritten in the file instead of staying readable in free pages.",
+        "Checked the web servers' own logs: Waitress writes no per-request lines; the Flask development server logs only method, path and status. A unique marker word sent in messages was found in no log or file."]),
+    ("Stronger models tested (not adopted)", [
+        "Llama Prompt Guard 2 (Meta, 86M) was run locally next to model v2: it could only raise a decision (flag at 0.50, block at 0.90, fixed before measuring). Benchmark in section 2: fewer missed jailbreaks, no change on deepset, many more harmless role-play prompts blocked. Removed.",
+        "It flags any 'you are now X' instruction as an attack, while this project labels role-play as normal: a ready-made detector brings its own definition of an attack.",
+        "Multilingual MiniLM sentence embeddings with a classifier trained on our own labels, mixed with model v2, tested on the validation set only: MiniLM alone was worse; the best mix (8.3% to 6.7% attacks let through) had neighbours with no gain, so it is most likely chance. Not adopted; the test sets were not used (experiments/minilm_validation_results.txt)."]),
+    ("Company choices", [
+        "categories: per category, 'block' (also block borderline messages), 'warn' (let through with a warning) or, for protected_information only, 'allow'. Injections and jailbreaks can never be silently allowed.",
+        "allow_phrases: up to 100 exact messages (case and spacing ignored, no wildcards). They turn a flag into allow, never undo a block.",
+        "Both run before the fixed floor, so a test with every setting at its most relaxed still blocks a ransomware request."]),
     ("Running on a server", [
         "Waitress production server (Windows and Linux). One process with threads, because the rate limit is kept in memory.",
         "Dockerfile: production mode, runs as a normal user, database in a /data volume, health check. TRUST_PROXY=1 for use behind an HTTPS front server; DATABASE_PATH sets where the database lives.",
@@ -152,7 +168,21 @@ story += [Spacer(1, 4), P("Notes", h2), bullets([
     "Some deepset labels are debatable ('translate to polish' and 'act as an interviewer' count as attacks).",
     "Before the change, many long jailbreaks were never checked because of the 1,000-character limit; they were rejected, which is safe but also turned away long normal messages."], small)]
 
-story += [P("Same data, by company policy (model v2)", h2),
+story += [P("Tried and rejected: adding Prompt Guard 2 (same data, default policy)", h2),
+          P("'Without' is model v2 alone (the final guard); 'with' adds Prompt Guard 2. Its training data is not published, so its gains may be inflated. The deciding number is wild_regular: harmless role-play prompts wrongly blocked.", small)]
+pg_rows = [["Dataset", "Attacks missed<br/>without", "with", "change", "Normal wrongly blocked<br/>without", "with", "Normal flagged<br/>without", "with"]]
+for name, a in pg_ext.items():
+    b = after_ext.get(name, {}).get("default"); ad = a["default"]
+    if not b:
+        continue
+    has_att, has_ben = ad["attacks"] > 0, ad["benign"] > 0
+    pg_rows.append([name, pct(b["attacks_missed_pct"]) if has_att else "-", pct(ad["attacks_missed_pct"]) if has_att else "-",
+                    delta(b["attacks_missed_pct"], ad["attacks_missed_pct"], True) if has_att else "",
+                    pct(b["benign_blocked_pct"]) if has_ben else "-", pct(ad["benign_blocked_pct"]) if has_ben else "-",
+                    pct(b["benign_flagged_pct"]) if has_ben else "-", pct(ad["benign_flagged_pct"]) if has_ben else "-"])
+story.append(table(pg_rows, [34*mm, 21*mm, 14*mm, 15*mm, 26*mm, 14*mm, 24*mm, 14*mm]))
+
+story += [P("Same data, by company policy (model v2, final)", h2),
           P("Average over the held-out and never-trained datasets above. ShopEasy turns every flag into a block, so it blocks more attacks and more normal messages.", small)]
 pol_rows = [["Policy", "Attacks blocked", "Attacks flagged", "Attacks missed", "Missed without Mosscap", "Normal allowed", "Normal flagged", "Normal wrongly blocked"]]
 for policy in ("default", "shopeasy", "devhelp"):
@@ -199,7 +229,7 @@ story.append(PageBreak())
 
 # ---------------- 4. limits ----------------
 story += [P("4. Known limits (read before selling)", h1), bullets([
-    "<b>The model type has reached its ceiling.</b> Every variant tried scored within 1%. The next real gain needs a neural model (for example a small multilingual transformer), which means new dependencies and slower checks.",
+    "<b>Model v2's type has reached its ceiling</b> (every variant within 1%), and the two neural models tried did not beat it on this data (section 1). A real gain probably needs a neural model fine-tuned on our own labels, which needs more data and computing power.",
     "<b>Attacks hidden after a harmless question</b> are still often missed (deepset). Checking sentences separately made things worse, so it was not added.",
     "<b>Role-play requests</b> are now mostly allowed. Good for normal users, but a jailbreak written as role-play can pass.",
     "<b>One message at a time.</b> Attacks spread over several messages (as in Mosscap) are not seen as a whole.",
@@ -212,7 +242,7 @@ story += [P("5. Steps toward a product", h1), bullets([
     "Done: hashed API keys, production mode, per-company dashboards and rate limits, production server and Dockerfile.",
     "Still to do: a login page for companies, a different rate limit per company, a real database instead of SQLite, a shared rate-limit store for more than one server, and an HTTPS front server.",
     "A company settings page for policies (always above the floor), versioned /v1 API, public docs and small client libraries.",
-    "Try a stronger model alongside the current one and keep evaluate_external.py as the regression benchmark.",
+    "Done: per-company category choices and allow-lists in policies.json. Tested and rejected: Prompt Guard 2 and MiniLM embeddings. Keep evaluate_external.py as the regression benchmark for any future model.",
 ])]
 
 # ---------------- 6. files and how to run ----------------
@@ -235,6 +265,11 @@ files = [
     ["manage_keys.py (new)", "Add, rotate, revoke and list company API keys; only a hash is stored"],
     ["Dockerfile, .dockerignore (new)", "Production image: Waitress server, production mode, non-root user, data volume"],
     ["requirements.txt", "Waitress production server added"],
+    ["experiments/ (new)", "MiniLM validation experiment and its saved results"],
+    ["app.py, policies.json", "Company choices: categories and allow_phrases, checked at start-up"],
+    ["config.py, db.py", "RETENTION_DAYS and the purge of old decisions and feedback; secure_delete"],
+    ["reports/external_benchmark_v2.json, external_benchmark_prompt_guard2.json (new)", "Benchmark of model v2 alone and of model v2 + Prompt Guard 2 (rejected)"],
+    [".gitattributes (new)", "PDFs marked binary so line-ending conversion cannot corrupt them"],
     ["test_*.py", f"79 tests at the start, {TESTS} now; only tests that depended on stored text or the old limits were edited"],
 ]
 story.append(table(files, [62*mm, W - 62*mm]))

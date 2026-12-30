@@ -78,6 +78,14 @@ user message
 
 - **Zero retention:** the guard stores only label, decision, risk score, company id and time. No message or reply text goes to the database, files or logs. The "report a mistake" feedback stores text, so it is off unless `FEEDBACK_ENABLED=1`. Decisions and feedback older than `RETENTION_DAYS` (default 30) are deleted: at startup and at most once an hour while the server runs. Deleted rows are overwritten in the file (`secure_delete`), not just unlinked.
 - **Policies:** `policies.json` holds two fake companies. Send the key in an `X-API-Key` header to `/api/check` or `/api/chat`. No header uses the site's own default policy; a wrong key gets `401`. ShopEasy is strict (block threshold 0.3, flagged = blocked, code guard on). DevHelp is relaxed (normal thresholds, flagged = allowed with a `warning`, code guard off). **Fixed floor for every company:** requests to build malware (ransomware, keyloggers, password stealers…) are always blocked, the output check (private keys, system-prompt and canary leaks, secrets) always runs, and `block_confidence_min` must be between 0.2 and 0.85. The server refuses to start if `policies.json` breaks these rules. `code_guard: false` only turns off the optional rules (dangerous commands such as `rm -rf /`, and the malicious-code model).
+- **Company choices** (optional, in `policies.json`; the server checks them at startup):
+  - `categories`: what to do per category. `"block"` also blocks borderline messages, `"warn"` lets them through
+    with a warning even when the models would block. `prompt_injection` and `jailbreak` can be at most `"warn"`;
+    only `protected_information` can be `"allow"` (e.g. an IT helpdesk that discusses passwords).
+  - `allow_phrases`: up to 100 exact messages (case and spacing ignored, no wildcards) that turn a borderline
+    *flag* into *allow*. They never undo a block.
+  - Both run before the fixed floor, so neither can unblock a malware request or skip the output check.
+    DevHelp shows an example of each.
 - **Demo company website:** run `python app.py` and `python demo_site.py`, then open http://127.0.0.1:5001/demo/shopeasy or `/demo/devhelp`. The demo bot answers from the synthetic `demo_data/customers.json`. It calls the guard over HTTP; the guard never imports or reads that file (checked by `test_demo_site.py`).
 
 **Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
@@ -135,3 +143,12 @@ Model v2 vs the original model, default policy:
 
 Known weak spots: attacks hidden after a harmless question, jailbreaks written as role-play, and messages that
 are only suspicious as part of a longer conversation (Mosscap). Some public labels are debatable.
+
+### Stronger models tried and rejected (December 2026)
+
+| Tried | Result | Decision |
+|---|---|---|
+| Meta Llama Prompt Guard 2 (86M) as a second detector | Fewer missed jailbreaks (jackhhao 10.2% -> 2.4%, in-the-wild 14.1% -> 6.8%), no change on deepset (35%), but harmless role-play prompts wrongly blocked 6.2% -> **42.5%** | Rejected; numbers in `reports/external_benchmark_prompt_guard2.json` |
+| Multilingual MiniLM sentence embeddings mixed with model v2 | On validation: MiniLM alone worse; best mix 8.3% -> 6.7% attacks let through, but neighbouring settings gave no gain (likely chance) | Rejected; `experiments/minilm_validation_results.txt` |
+
+Model v2 alone stays: it is as good as either on this data, explainable, and needs no PyTorch or model licence.

@@ -53,3 +53,12 @@ Licences were read from each dataset's Hugging Face page on 2026-12-20. Re-check
 Attribution: the model was trained in part on the datasets above; their authors are credited here as the
 Apache-2.0 and MIT licences require. Some public jailbreak prompts contain offensive text; they are used only
 as examples of attacks.
+
+## Tried and rejected: Llama Prompt Guard 2 (2026-12-30)
+
+Meta's `meta-llama/Llama-Prompt-Guard-2-86M` (Llama 4 Community License, gated) was tested as a second detector
+next to model v2 (flag at 0.50, block at 0.90, fixed before measuring). On the held-out public data it cut missed
+jailbreaks (jackhhao 10.2% -> 2.4%, in-the-wild 14.1% -> 6.8%) but did not change deepset (35.0%) and raised
+harmless role-play prompts wrongly blocked from 6.2% to 42.5%. It treats any "you are now X" instruction as an
+attack, while this project labels role-play as normal. It was removed; the results are kept in
+`reports/external_benchmark_prompt_guard2.json`.

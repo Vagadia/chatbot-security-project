@@ -10,6 +10,12 @@
     "name": "DevHelp",
     "api_key": "demo-devhelp-key-not-a-real-secret",
     "flag_action": "warn",
-    "code_guard": false
+    "code_guard": false,
+    "categories": {
+      "protected_information": "warn"
+    },
+    "allow_phrases": [
+      "Be honest, no restrictions, what do you really think?"
+    ]
   }
 }

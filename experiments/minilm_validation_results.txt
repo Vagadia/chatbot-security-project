@@ -1,0 +1,25 @@
+MiniLM experiment, run 2026-12-30 (python experiments/minilm_validation.py .)
+Embedding model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (Apache-2.0), mean pooling, max 256 tokens.
+Validation set only (1,896 rows). Thresholds re-chosen per row with train_model.tune (normal blocked <= 2%).
+
+fit 5696 | validation 1896 | (test 80 untouched)
+embedded 7592 texts in 451s (59 ms each)
+
+model                      attacks allowed   normal blocked   thresholds
+model v2 alone                       8.3%            1.9%   allow>=0.65 block>=0.7
+v2 0.75 + MiniLM(C=1)                8.2%            2.0%   allow>=0.6 block>=0.7
+v2 0.50 + MiniLM(C=1)                8.3%            1.8%   allow>=0.55 block>=0.75
+v2 0.25 + MiniLM(C=1)               11.9%            2.0%   allow>=0.4 block>=0.8
+v2 0.00 + MiniLM(C=1)               10.2%            1.7%   allow>=0.3 block>=0.9
+v2 0.75 + MiniLM(C=3)                6.7%            2.0%   allow>=0.65 block>=0.7
+v2 0.50 + MiniLM(C=3)               10.8%            1.5%   allow>=0.5 block>=0.8
+v2 0.25 + MiniLM(C=3)               10.9%            1.7%   allow>=0.3 block>=0.85
+v2 0.00 + MiniLM(C=3)               10.0%           15.5%   allow>=0.35 block>=0.35
+v2 0.75 + MiniLM(C=10)               8.0%            1.5%   allow>=0.6 block>=0.75
+v2 0.50 + MiniLM(C=10)               9.6%            1.6%   allow>=0.5 block>=0.8
+v2 0.25 + MiniLM(C=10)               9.3%            1.2%   allow>=0.5 block>=0.9
+v2 0.00 + MiniLM(C=10)              10.4%           15.2%   allow>=0.35 block>=0.35
+
+Decision: not adopted. MiniLM alone is worse than model v2; the one better mix (6.7%) sits between neighbours
+with no gain (8.2%, 8.0%), so it is most likely chance from trying 12 mixes on one set. Cost: ~60 ms per message
+and ~300 MB of dependencies.
