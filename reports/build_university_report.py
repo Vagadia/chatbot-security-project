@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT))
 TITLE = "AI-Based Security Framework for Detecting and Preventing Attacks Against Web-Based Chatbots"
 PROGRAMME = "Bachelor of Technology in Computer Science & Engineering"
 DEPARTMENT = "Department of Computer Science & Engineering"
-MEMBERS = [("Girish", "[REG. NO.]"), ("Joel", "[REG. NO.]"), ("Ghanshyam", "[REG. NO.]")]
+MEMBERS = [("Girish Kanji Vagadia", "230101083"), ("Joel Sujit", "230101029"), ("Ghanshyam Chellikkattil Jinan", "230101046")]
 GUIDE = "Mr. Shekhar Roy"
 COORDINATOR = "Jawid Nazir"
 PERIOD = "OCTOBER 2026 – JANUARY 2027"
