@@ -8,3 +8,4 @@ suggestions_for_joel
 *.db
 .env
 .env.*
+report_format.pdf
