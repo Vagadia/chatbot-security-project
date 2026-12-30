@@ -1,0 +1,7 @@
+Split-attack experiment, run 2026-12-30 (python experiments/split_attack_validation.py). Validation set only.
+
+split attacks: 300 | all 3 pieces pass alone: 18 | joined text caught (block): 0 | (flag or block): 2
+normal 3-message conversations (all allowed alone): 333 | joined would trigger (block): 0 | (flag or block): 1
+
+Decision: not adopted. Model v2 already catches most split attacks piece by piece; when every piece passes, the
+joined text almost never gets caught either (0 of 18 blocked, 2 of 18 flagged).

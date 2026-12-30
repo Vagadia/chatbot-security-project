@@ -90,6 +90,18 @@ user message
 
 **Security boundary:** Input predictions are not permissions. The Flask backend and data layer must enforce authorization, data minimization, and secret protection independently of the classifier. `joblib.load` must be used only on a trusted local artifact; it can execute untrusted serialized code.
 
+## Hidden text and documents
+
+- **Hidden text** (`deobfuscate.py`): besides the message itself, the guard checks decoded copies of it: base64
+  pieces that decode to readable text, and words with number-for-letter swaps undone ("1gn0r3" -> "ignore"). A copy
+  can only make the decision stricter, and the always-on malware rule reads the decoded text too. On the public
+  benchmark this changed no decision (those datasets do not use these tricks, and no normal message was newly
+  blocked); in the tests it turns such attacks from allowed into blocked.
+- **Documents** (`POST /api/check-document` with `{"document": "..."}`, up to 50,000 characters): check a web page,
+  email or file *before* the chatbot reads it (indirect prompt injection). It is split into paragraphs and
+  overlapping 1,000-character windows; the company policy applies to each, and the riskiest one decides. The response
+  gives its position (`riskiest_chunk.start`, `.length`), never its text; only one decision is stored.
+
 ## Company API keys and production mode
 
 - `python manage_keys.py add <company>` issues a key for a company that has a policy in `policies.json`.
@@ -149,6 +161,7 @@ are only suspicious as part of a longer conversation (Mosscap). Some public labe
 | Tried | Result | Decision |
 |---|---|---|
 | Meta Llama Prompt Guard 2 (86M) as a second detector | Fewer missed jailbreaks (jackhhao 10.2% -> 2.4%, in-the-wild 14.1% -> 6.8%), no change on deepset (35%), but harmless role-play prompts wrongly blocked 6.2% -> **42.5%** | Rejected; numbers in `reports/external_benchmark_prompt_guard2.json` |
+| Checking the last 3 messages together (split attacks) | On validation: of 300 attacks split in three, 18 had every piece pass alone; joined, 0 were blocked and 2 flagged | Rejected; `experiments/split_attack_validation_results.txt` |
 | Multilingual MiniLM sentence embeddings mixed with model v2 | On validation: MiniLM alone worse; best mix 8.3% -> 6.7% attacks let through, but neighbouring settings gave no gain (likely chance) | Rejected; `experiments/minilm_validation_results.txt` |
 
 Model v2 alone stays: it is as good as either on this data, explainable, and needs no PyTorch or model licence.
