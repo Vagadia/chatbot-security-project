@@ -88,6 +88,7 @@ steps = [
     ("Zero retention", [
         "Removed the message column from the database; an existing database is migrated and compacted (VACUUM) so old text is really gone from the file.",
         "The 'report a mistake' feedback (which saves text) is now off unless FEEDBACK_ENABLED=1.",
+        "Retention limit: decisions and feedback older than RETENTION_DAYS (default 30) are deleted at startup and at most once an hour; deleted rows are overwritten in the file.",
         "The dashboard's Recent activity shows the company instead of the message.",
         "Test: a unique marker word sent through the API is not found in any file, log or console output."]),
     ("Per-company policies", [

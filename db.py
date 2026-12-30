@@ -4,15 +4,35 @@ Zero retention: the decisions table never holds message or reply text, only
 label, score, decision, company id and timestamp."""
 import hashlib
 import sqlite3
-from datetime import datetime, timezone
-from config import DATABASE_PATH
+import time
+from datetime import datetime, timedelta, timezone
+from config import DATABASE_PATH, RETENTION_DAYS
 
 FEEDBACK_KINDS = {"false_positive", "false_negative", "wrong_label"}
 
 def _connect():
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA secure_delete = ON")   # deleted rows are overwritten, not left in free pages
     return connection
+
+_PURGE_EVERY_SECONDS = 3600
+_last_purge = 0.0
+
+def purge_old_rows(now=None):
+    """Delete decisions and feedback older than RETENTION_DAYS. Returns how many rows went."""
+    global _last_purge
+    _last_purge = time.monotonic()
+    cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=RETENTION_DAYS)).isoformat()
+    with _connect() as connection:
+        # created_at is always UTC isoformat, so comparing the strings compares the times.
+        return sum(connection.execute(f"DELETE FROM {table} WHERE created_at < ?", (cutoff,)).rowcount
+                   for table in ("decisions", "feedback"))
+
+def _purge_if_due():
+    # shortcut: expired rows can live up to an hour past the limit; run purge_old_rows from cron if that matters.
+    if time.monotonic() - _last_purge >= _PURGE_EVERY_SECONDS:
+        purge_old_rows()
 
 def init_db():
     with _connect() as connection:
@@ -52,8 +72,11 @@ def init_db():
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(decisions)")}
         if "company" not in columns:
             connection.execute("ALTER TABLE decisions ADD COLUMN company TEXT NOT NULL DEFAULT 'default'")
-        if "message" not in columns:
-            return
+        drop_message = "message" in columns
+    purge_old_rows()
+    if not drop_message:
+        return
+    with _connect() as connection:
         connection.execute("ALTER TABLE decisions DROP COLUMN message")
     vacuum = sqlite3.connect(DATABASE_PATH)   # VACUUM rewrites the file so the dropped text is really gone
     vacuum.execute("VACUUM")
@@ -68,6 +91,7 @@ def log_decision(label, score, decision, company="default"):
                VALUES (?, ?, ?, ?, ?)""",
             (label, score, decision, company, created_at)
         )
+    _purge_if_due()
 
 def log_feedback(message, predicted_label, decision, kind, correct_label=""):
     """Save one 'this was a mistake' report. Values must already be validated by the caller."""
@@ -79,6 +103,7 @@ def log_feedback(message, predicted_label, decision, kind, correct_label=""):
                VALUES (?, ?, ?, ?, ?, ?)""",
             (message[:200], predicted_label, decision, kind, correct_label or "", created_at)
         )
+    _purge_if_due()
 
 def get_feedback(limit=1000):
     limit = max(1, min(int(limit), 5000))

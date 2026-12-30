@@ -119,3 +119,14 @@ def test_trained_default_threshold_is_inside_the_allowed_range():
     default = json.loads(THRESHOLDS_PATH.read_text(encoding="utf-8"))["block_confidence_min"]
     low, high = app_module.BLOCK_THRESHOLD_RANGE
     assert low <= default <= high
+
+
+def test_old_decisions_and_feedback_are_purged(client):
+    from datetime import datetime, timedelta, timezone
+    db.log_decision("normal", 0.1, "allow")
+    db.log_feedback("old note", "normal", "allow", "false_positive")
+    later = datetime.now(timezone.utc) + timedelta(days=db.RETENTION_DAYS, minutes=1)
+    assert db.purge_old_rows(now=later) == 2
+    assert db.get_recent() == [] and db.get_feedback() == []
+    db.log_decision("normal", 0.1, "allow")                       # rows inside the window stay
+    assert db.purge_old_rows() == 0 and len(db.get_recent()) == 1
