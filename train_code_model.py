@@ -27,7 +27,10 @@ def key(text):
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    data = path.read_bytes()
+    if path.suffix == '.csv':      # same text, same fingerprint on a Windows (CRLF) or Linux (LF) checkout
+        data = data.replace(b'\r\n', b'\n')
+    return hashlib.sha256(data).hexdigest()
 
 
 def read_dataset():

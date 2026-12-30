@@ -18,7 +18,7 @@
   "validation_false_blocks": 0,
   "validation_malicious_total": 12,
   "validation_nonmalicious_total": 50,
-  "dataset_sha256": "72985deb3aa43a73d3315fb1b9f501978bbf2d4ed87b1a1ab0a964a0fcfd7b29",
+  "dataset_sha256": "077996769f6a4d9c8aca20fe6f52e62c4ecdea1ff4a528e8e86d0f5e932cfe2d",
   "model_sha256": "778f24c8bcec47c2d3be12f86f8a14255fe25e2b020bfd8773f58b6668868f11",
   "note": "Synthetic internal prototype; threshold minimizes validation false blocks, then maximizes malicious recall. Scores are not calibrated security probabilities."
 }
