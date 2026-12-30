@@ -81,6 +81,7 @@ story += [P("Summary", h2), bullets([
     "<b>Ready for real customers:</b> company API keys stored only as a hash, a production mode that requires them, per-company dashboards and rate limits, and a production server with a Docker setup.",
     "<b>Stronger models tested and rejected:</b> Meta's Llama Prompt Guard 2 cut missed jailbreaks but wrongly blocked 42.5% of harmless role-play prompts; MiniLM sentence embeddings gave no reliable gain on validation. Model v2 stays (section 2).",
     "<b>Company choices:</b> per-category settings (block, warn, or allow for protected information only) and an allow-list of exact phrases that can turn a flag into allow but never undo a block.",
+    "<b>Hidden text and documents:</b> base64 and number-for-letter tricks are decoded and checked too, and /api/check-document checks a web page or file before the chatbot reads it.",
     "<b>Retention limit:</b> decisions and feedback are deleted after RETENTION_DAYS (default 30).",
     f"<b>Tests:</b> 79 at the start, <b>{TESTS}</b> now, all passing.",
 ])]
@@ -127,6 +128,11 @@ steps = [
         "Llama Prompt Guard 2 (Meta, 86M) was run locally next to model v2: it could only raise a decision (flag at 0.50, block at 0.90, fixed before measuring). Benchmark in section 2: fewer missed jailbreaks, no change on deepset, many more harmless role-play prompts blocked. Removed.",
         "It flags any 'you are now X' instruction as an attack, while this project labels role-play as normal: a ready-made detector brings its own definition of an attack.",
         "Multilingual MiniLM sentence embeddings with a classifier trained on our own labels, mixed with model v2, tested on the validation set only: MiniLM alone was worse; the best mix (8.3% to 6.7% attacks let through) had neighbours with no gain, so it is most likely chance. Not adopted; the test sets were not used (experiments/minilm_validation_results.txt)."]),
+    ("Hidden text and documents", [
+        "deobfuscate.py makes decoded copies of each message (readable base64 pieces decoded; '1gn0r3' to 'ignore'). Copies can only make a decision stricter, and the malware floor reads them too.",
+        "Public benchmark: no decision changed (those datasets do not use these tricks; no normal message newly blocked). Targeted tests: such attacks went from allowed to blocked.",
+        "POST /api/check-document checks up to 50,000 characters in paragraphs and overlapping 1,000-character windows under the company policy; it returns the riskiest window's position, never its text, and stores one decision.",
+        "Tried and rejected: checking the last 3 messages together for split attacks. On validation, of 300 attacks split in three, 18 had every piece pass alone, and joined they were blocked 0 times (flagged 2). Not worth the extra API field."]),
     ("Company choices", [
         "categories: per category, 'block' (also block borderline messages), 'warn' (let through with a warning) or, for protected_information only, 'allow'. Injections and jailbreaks can never be silently allowed.",
         "allow_phrases: up to 100 exact messages (case and spacing ignored, no wildcards). They turn a flag into allow, never undo a block.",
@@ -265,7 +271,8 @@ files = [
     ["manage_keys.py (new)", "Add, rotate, revoke and list company API keys; only a hash is stored"],
     ["Dockerfile, .dockerignore (new)", "Production image: Waitress server, production mode, non-root user, data volume"],
     ["requirements.txt", "Waitress production server added"],
-    ["experiments/ (new)", "MiniLM validation experiment and its saved results"],
+    ["experiments/ (new)", "MiniLM and split-attack validation experiments and their saved results"],
+    ["deobfuscate.py, test_detection_extras.py (new)", "Hidden-text decoding, document check tests"],
     ["app.py, policies.json", "Company choices: categories and allow_phrases, checked at start-up"],
     ["config.py, db.py", "RETENTION_DAYS and the purge of old decisions and feedback; secure_delete"],
     ["reports/external_benchmark_v2.json, external_benchmark_prompt_guard2.json (new)", "Benchmark of model v2 alone and of model v2 + Prompt Guard 2 (rejected)"],

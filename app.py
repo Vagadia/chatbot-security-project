@@ -17,6 +17,7 @@ from explain import explain_message
 from output_guard import check_reply
 from chatbot import generate_reply, CANARY
 from code_guard import apply_code_guard, apply_baseline_guard
+from deobfuscate import variants
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -119,7 +120,7 @@ def _policy_for_request():
 # 1) Rate limit: at most N POST requests per minute per company (or per address without a valid key). Set RATE_LIMIT_PER_MINUTE=0 to turn off.
 _RATE_LOCK = threading.Lock()
 _RATE_HITS = {}
-_RATE_PATHS = {"/api/chat", "/api/check", "/api/feedback"}
+_RATE_PATHS = {"/api/chat", "/api/check", "/api/check-document", "/api/feedback"}
 
 def reset_rate_limit():
     with _RATE_LOCK:
@@ -204,20 +205,32 @@ def apply_company_choices(message, result, policy):
         return result
     return {**result, "decision": decision, "reason": f"Company policy: {action} {result['label'].replace('_', ' ')}"}
 
+STRICTNESS = {"allow": 0, "flag": 1, "block": 2}
+
+def _model_decision(text, policy):
+    return make_decision(classify_message(text, MODEL), block_confidence_min=policy.get("block_confidence_min"))
+
 def run_security_check(message):
     """Classify one message and turn the result into a decision.
     Returns (label, score 0..1, decision, reason). Raises RuntimeError if the model is not available."""
     if MODEL is None:
         raise RuntimeError("model unavailable")
     policy = g.get("policy") or DEFAULT_POLICY
-    prediction = classify_message(message, MODEL)
-    result = make_decision(prediction, block_confidence_min=policy.get("block_confidence_min"))
+    result = _model_decision(message, policy)
+    # Hidden text: decoded copies (base64, "ign0re") are checked too and can only make the decision stricter.
+    hidden = variants(message, MAX_MESSAGE_LENGTH)
+    for kind, text in hidden:
+        alt = _model_decision(text, policy)
+        if STRICTNESS[alt["decision"]] > STRICTNESS[result["decision"]]:
+            result = {**alt, "reason": f"Hidden text ({kind}): {alt['reason']}"}
     result = apply_company_choices(message, result, policy)
     # The always-on floor runs after the company's choices, so no choice can undo it.
     if policy["code_guard"]:
         result = apply_code_guard(message, result)
     else:
         result = apply_baseline_guard(message, result)
+    for _, text in hidden:                      # the floor also sees decoded text (a base64 malware request)
+        result = apply_baseline_guard(text, result)
     if result["decision"] == "flag" and policy["flag_action"] == "block" \
             and result["label"] not in policy.get("categories", {}):
         result = {**result, "decision": "block", "reason": "Company policy blocks flagged messages"}
@@ -285,7 +298,7 @@ def status():
     return jsonify({
         "project": "Chatbot Security API",
         "status": "running",
-        "endpoints": ["/api/chat", "/api/check", "/api/feedback", "/api/stats",
+        "endpoints": ["/api/chat", "/api/check", "/api/check-document", "/api/feedback", "/api/stats",
                       "/api/evaluation", "/api/run-tests"]
     })
 
@@ -314,6 +327,51 @@ def check():
     result, error_response = process_message(request.get_json(silent=True))
     if error_response:
         return error_response
+    return jsonify(result), 200
+
+MAX_DOCUMENT_LENGTH = 50_000
+_CHUNK, _STEP = 1000, 800      # overlapping windows, so an instruction cut by a boundary is still seen whole
+
+def document_chunks(document):
+    """Split a document into paragraphs of at most _CHUNK characters; long paragraphs into overlapping windows.
+    Returns [(start offset, text), ...]."""
+    chunks, start = [], 0
+    for part in document.split("\n\n"):
+        if part.strip():
+            # The last window always reaches the end of the paragraph: its start is at least len - _CHUNK.
+            for offset in range(0, max(len(part) - _CHUNK, 0) + _STEP, _STEP):
+                chunks.append((start + offset, part[offset:offset + _CHUNK]))
+        start += len(part) + 2
+    return chunks
+
+@app.post("/api/check-document")
+def check_document():
+    """Check a web page, email or file BEFORE the chatbot reads it (indirect prompt injection).
+    Zero retention: only the riskiest chunk's decision is stored; the response names its position, not its text."""
+    policy = _policy_for_request()
+    if policy is None:
+        return jsonify({"error": "Invalid API key." if "X-API-Key" in request.headers else "API key required."}), 401
+    payload = request.get_json(silent=True)
+    document = payload.get("document") if isinstance(payload, dict) else None
+    if not isinstance(document, str) or not document.strip() or "\x00" in document:
+        return jsonify({"error": "The 'document' field must be non-empty text."}), 400
+    if len(document) > MAX_DOCUMENT_LENGTH:
+        return jsonify({"error": f"Document cannot exceed {MAX_DOCUMENT_LENGTH} characters."}), 400
+    chunks = document_chunks(document)
+    worst = None
+    try:
+        for start, text in chunks:
+            label, score, decision, reason = run_security_check(text)
+            if worst is None or (STRICTNESS[decision], score) > (STRICTNESS[worst[2]], worst[1]):
+                worst = (label, score, decision, reason, start, len(text))
+    except RuntimeError:
+        return jsonify({"error": "The security model is not available. Please try again later."}), 503
+    label, score, decision, reason, start, length = worst
+    log_decision(label=label, score=score, decision=decision, company=policy["id"])
+    result = {"company": policy["id"], "label": label, "score": round(score, 4), "decision": decision, "reason": reason,
+              "chunks_checked": len(chunks), "riskiest_chunk": {"start": start, "length": length}}
+    if decision == "flag":
+        result["warning"] = FLAG_WARNING
     return jsonify(result), 200
 
 @app.post("/api/feedback")
